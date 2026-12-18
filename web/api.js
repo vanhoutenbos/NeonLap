@@ -11,7 +11,7 @@
 
   var TOKEN_KEY = "neonlap_session_token";
   var NAME_KEY = "neonlap_display_name";
-  var PROD_BASE = "https://neon-lap-backend.neonlap.workers.dev";
+  var PROD_BASE = "https://api.neonlap.app";
   var DEV_BASE = "http://127.0.0.1:8787";
   var DEFAULT_TIMEOUT_MS = 5000;
   var forcedBase = null;
