@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Lap — Uitdaging van een vriend</title>
+  <meta name="description" content="Neon Lap — één knop, neon-race. Speel vandaag. Gratis. Android.">
+  <meta name="theme-color" content="#0a0e1a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <style>
+    :root { --bg: #0a0e1a; --accent: #00e5e5; --text: #f4f4f5; --card: #11131a; --muted: #8892b0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+    .hero { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, rgba(0,229,229,0.08) 0%, transparent 70%); }
+    .hero::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.06) 1px, transparent 0); background-size: 32px 32px; pointer-events: none; }
+    .container { max-width: 640px; width: 100%; text-align: center; position: relative; z-index: 1; }
+    .badge { display: inline-block; border: 1px solid rgba(0,229,229,0.25); border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 1.25rem; background: rgba(0,229,229,0.05); }
+    h1 { font-size: clamp(2.5rem, 7vw, 3.8rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; margin-bottom: 1rem; text-wrap: balance; }
+    .accent { color: var(--accent); text-shadow: 0 0 40px rgba(0,229,229,0.35); }
+    p.subtitle { font-size: 1.05rem; color: var(--muted); max-width: 480px; margin: 0 auto 2.5rem; }
+    .cta { display: inline-flex; align-items: center; gap: 0.75rem; padding: 1rem 1.8rem; border-radius: 999px; background: linear-gradient(135deg, var(--accent), #009999); color: #050a14; text-decoration: none; font-weight: 700; font-size: 1.05rem; box-shadow: 0 10px 40px rgba(0,229,229,0.25), inset 0 1px 0 rgba(255,255,255,0.2); transition: transform .2s ease, box-shadow .2s ease; }
+    .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 50px rgba(0,229,229,0.35), inset 0 1px 0 rgba(255,255,255,0.25); }
+    .cta svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .secondary { margin-top: 1.5rem; font-size: 0.9rem; color: var(--muted); }
+    .secondary a { color: var(--accent); text-underline-offset: 3px; }
+    .card { background: var(--card); border: 1px solid rgba(255,255,255,0.06); border-radius: 1.25rem; padding: 1.5rem 1.75rem; max-width: 480px; margin: 0 auto; text-align: left; box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+    .card h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .card p { font-size: 0.95rem; color: var(--muted); }
+    .referrer { margin-top: 2rem; font-size: 0.85rem; color: rgba(255,255,255,0.4); letter-spacing: 0.02em; }
+    footer { margin-top: auto; padding: 2rem; text-align: center; font-size: 0.8rem; color: rgba(255,255,255,0.25); }
+  </style>
+</head>
+<body>
+  <main class="hero">
+    <div class="container">
+      <div class="badge">Dagelijkse track — één knop — neon</div>
+      <h1>Uitgedaagd door een vriend.<br><span class="accent">Speel Neon Lap.</span></h1>
+      <p class="subtitle">Een 20-seconden neon-race. Eén knop. Dezelfde track voor iedereen vandaag. Kan jij sneller zijn?</p>
+      <a href="https://play.google.com/store/apps/details?id=com.neonlap.game" class="cta" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5v-17c0-.59.34-1.13.87-1.38l14 8.5c.44.26.56.83.3 1.27l-2.5 4.1-1.7-2.1-1.5 2.7-3-1.5-3.4 3.4 3.1-.8 1.6 2.8.9-2.6 3.7-4.3 3.4 4.4v6.3l-14-8.4z"/></svg>
+        Speel op Android — gratis
+      </a>
+      <div class="card" style="margin-top: 2.5rem;">
+        <h2>Geen app geïnstalleerd?</h2>
+        <p>De link opent direct de Play Store voor de install. Met Play Install Referrer weet de app wie jou heeft uitgedaagd — geen tweede tik nodig.</p>
+      </div>
+      <p class="referrer">Neon Lap · EU hosting · 13+</p>
+    </div>
+  </main>
+  <footer>
+    <p>© 2026 Neon Lap. Dit is een landingpagina voor uitdaging-links (Android App Links + Play Install Referrer). <a href="#" style="color:inherit;">Privacy</a></p>
+  </footer>
+</body>
+</html>

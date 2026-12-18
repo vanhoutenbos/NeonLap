@@ -1,0 +1,26 @@
+/* Neon Lap — Landing Page (Cloudflare Pages) */
+:root {
+  --bg: #050b1a;
+  --surface: #0f1a30;
+  --accent: #00ffaa;
+  --text: #ffffff;
+  --text-sub: #a0b0c8;
+  --font: system-ui, -apple-system, Segoe UI, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+body { min-height: 100vh; }
+.container { max-width: 480px; margin: 0 auto; padding: 32px 20px 48px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: 0.5px; color: var(--text); opacity: 0.95; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.hero { margin-top: 28px; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.8px; margin: 0 0 18px; }
+#card-preview { background: var(--surface); border-radius: 24px; border: 1px solid rgba(255,255,255,0.06); overflow: hidden; width: 100%; height: 640px; position: relative; }
+.cta { display: inline-block; margin-top: 22px; padding: 16px 28px; border-radius: 14px; background: linear-gradient(135deg, var(--accent), #00ccaa); color: #050b1a; font-weight: 800; font-size: 17px; text-decoration: none; box-shadow: 0 6px 30px rgba(0,255,170,0.25); transition: transform .1s ease; }
+.cta:active { transform: scale(0.98); }
+.sub { color: var(--text-sub); font-size: 14px; margin-top: 8px; }
+.info { margin-top: 36px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08); }
+.info p, .info li { color: var(--text-sub); font-size: 15px; line-height: 1.5; }
+.info ul { padding-left: 18px; margin-top: 10px; }
+.info ul li { margin-bottom: 6px; }
+footer { margin-top: 48px; color: #334466; font-size: 12px; text-align: center; letter-spacing: 0.4px; }

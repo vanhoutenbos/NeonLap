@@ -1,0 +1,36 @@
+name = "neon-lap-backend"
+main = "src/index.ts"
+compatibility_date = "2025-07-18"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 database (EU region — GDPR).
+# Create with: wrangler d1 create neon-lap-db
+# Then replace the placeholder below with the database_id printed by Wrangler.
+[[d1_databases]]
+binding = "DB"
+database_name = "neon-lap-db"
+database_id = "30dfccc0-75ab-4bd4-8adf-13c26ea85918"
+
+# KV for session caching (optional — D1 handles sessions in MVP)
+# [[kv_namespaces]]
+# binding = "SESSIONS"
+# id = "REPLACE_WITH_KV_ID"
+
+# R2 reserved for v2.0 replay/container output (not used in Sprint 1)
+# [[r2_buckets]]
+# binding = "REPLAY_STORE"
+# bucket_name = "neon-lap-replays"
+
+# Non-secret configuration. Update these to your deployed origins/URLs.
+[vars]
+ENV = "production"
+API_BASE_URL = "https://neon-lap-backend.neonlap.workers.dev"
+WEB_APP_ORIGIN = "https://neon-lap.pages.dev"
+ALLOWED_RETURN_ORIGINS = "https://neon-lap.pages.dev,https://67a62f8d.neon-lap.pages.dev,https://neonlap.app,http://localhost:8777,http://127.0.0.1:8777"
+SIM_VERSION = "sim.js@2026-12"
+CLAIM_TOLERANCE_MS = "250"
+RUN_TOKEN_TTL_SECONDS = "1800"
+
+# Secrets (NEVER commit values — set with wrangler secret put):
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+# DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET

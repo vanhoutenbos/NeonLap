@@ -1,0 +1,80 @@
+{
+ "tracks": {
+  "n1": {
+   "file": "track_n1_seed70000.json",
+   "seed": 70000,
+   "feel_label": "sprint",
+   "accent_color": "#ff00aa",
+   "kind": "normal"
+  },
+  "n2": {
+   "file": "track_n2_seed71822.json",
+   "seed": 71822,
+   "feel_label": "flowing",
+   "accent_color": "#ff00aa",
+   "kind": "normal"
+  },
+  "n3": {
+   "file": "track_n3_seed72000.json",
+   "seed": 72000,
+   "feel_label": "technical",
+   "accent_color": "#ff00aa",
+   "kind": "normal"
+  },
+  "n4": {
+   "file": "track_n4_seed73137.json",
+   "seed": 73137,
+   "feel_label": "brutal",
+   "accent_color": "#ff00aa",
+   "kind": "normal"
+  },
+  "n5": {
+   "file": "track_n5_seed74685.json",
+   "seed": 74685,
+   "feel_label": "sprint",
+   "accent_color": "#ff00aa",
+   "kind": "normal"
+  },
+  "n6": {
+   "file": "track_n6_seed75548.json",
+   "seed": 75548,
+   "feel_label": "flowing",
+   "accent_color": "#ff00aa",
+   "kind": "normal"
+  },
+  "w1": {
+   "file": "track_w1_seed76000.json",
+   "seed": 76000,
+   "feel_label": "wacky",
+   "accent_color": "#ff00aa",
+   "kind": "wacky"
+  },
+  "w2": {
+   "file": "track_w2_seed77548.json",
+   "seed": 77548,
+   "feel_label": "wacky",
+   "accent_color": "#ff00aa",
+   "kind": "wacky"
+  },
+  "w3": {
+   "file": "track_w3_seed78137.json",
+   "seed": 78137,
+   "feel_label": "wacky",
+   "accent_color": "#ff00aa",
+   "kind": "wacky"
+  }
+ },
+ "normal": [
+  "n1",
+  "n2",
+  "n3",
+  "n4",
+  "n5",
+  "n6"
+ ],
+ "wacky": [
+  "w1",
+  "w2",
+  "w3"
+ ]
+}

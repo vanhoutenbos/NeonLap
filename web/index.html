@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Neon Lap — one-button neon racer</title>
+<meta name="theme-color" content="#050816">
+<meta name="description" content="Neon Lap: one-button top-down neon racing. Same track for everyone every day. Hold to accelerate, release to brake.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<!-- leaderboard.css staat apart zodat de scorebord-stijlen (.lb-*) de game-shell niet raken. -->
+<link rel="stylesheet" href="leaderboard.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="cv"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="topcenter">
+      <div id="deltaLabel" class="delta">--.--</div>
+      <div id="timerLabel" class="timer">0:00.00</div>
+      <div id="brakeWarn" data-i18n="brake">BRAKE! ⚠</div>
+      <div id="sectorLabel"></div>
+    </div>
+    <div id="pbpill" class="pill">PB —</div>
+  </div>
+
+  <div id="hint" data-i18n="hint">HOLD = accelerate · RELEASE = brake</div>
+
+  <!-- Phone/PC controls: language bottom-left, instant restart bottom-right.
+       Both sit above overlays (z-index) but never block the hold-to-drive area. -->
+  <select id="langSelect" data-i18n-aria="language" aria-label="Language"></select>
+  <button id="soundBtn" aria-label="Sound on" title="Sound on">🔊</button>
+  <button id="restartBtn" data-i18n-aria="restartAria" data-i18n-title="restartTitle" aria-label="Restart (R)" title="Restart (R) — instant retry">↺</button>
+
+  <div id="progressWrap">
+    <div id="progressTrack"></div>
+    <div id="progressGhost"></div>
+    <div id="progressPlayer"></div>
+  </div>
+
+  <!-- Start overlay -->
+  <div id="readyOverlay" class="overlay">
+    <div class="panel">
+      <h1>NEON<span>LAP</span></h1>
+      <p id="dayLabel" class="sub daylabel">DAY —</p>
+      <p id="readyInfo" class="sub" data-i18n="loadingTrack">loading track…</p>
+      <p class="sub dim reset-countdown" data-reset-countdown></p>
+      <p class="howto"><span data-i18n="howto1">Hold anywhere to accelerate.</span><br><span data-i18n="howto2">Release to brake before corners.</span></p>
+      <p id="pbInfo" class="pbinfo"></p>
+      <div class="accountbar">
+        <span id="accountState" class="sub" role="status" aria-live="polite" data-i18n="guestState">Guest — local only · not on leaderboard</span>
+        <button id="signInBtn" class="ghostbtn providerbtn" data-i18n="signInGoogle">Sign in with Google</button>
+        <button id="discordSignInBtn" class="ghostbtn providerbtn discord" data-i18n="signInDiscord">Sign in with Discord</button>
+        <button id="signOutBtn" class="ghostbtn" data-i18n="signOut" style="display:none">Sign out</button>
+      </div>
+      <p id="readySubmitStatus" class="sub submit-status" role="status" aria-live="polite" data-submit-status></p>
+      <div class="ghosttoggle" role="group" aria-label="Ghost">
+        <button class="ghostbtn" data-source="pb" data-i18n="ghostPb">PB ghost</button>
+        <button class="ghostbtn" data-source="last" data-i18n="ghostLast">Last run</button>
+        <button class="ghostbtn" data-source="off" data-i18n="ghostOff">No ghost</button>
+        <button class="ghostbtn" data-source="chase" data-i18n="ghostChase">Chase +0.3s</button>
+      </div>
+      <div class="daynavrow">
+        <button id="prevDay" class="ghostbtn" data-i18n-aria="prevDay" aria-label="previous day">‹ <span data-i18n="yesterdayBtn">Yesterday</span></button>
+        <button id="nextDay" class="ghostbtn" data-i18n-aria="nextDay" aria-label="next day"><span data-i18n="todayBtn">Today</span> ›</button>
+      </div>
+      <button id="garageBtn" class="garagebtn">🚗 <span data-i18n="garage">Garage</span> · <span id="garageCarName">Arrow</span> · 🪙 <span id="coinBalance">0</span></button>
+      <div class="btnrow startnavrow">
+        <button id="testTracksBtn" class="ghostbtn" data-i18n="testTracks">🧪 Test tracks</button>
+        <button id="leaderboardBtn" class="ghostbtn lbbtn" data-i18n="leaderboard" data-i18n-aria="leaderboardAria" aria-label="Leaderboard">Leaderboard</button>
+      </div>
+      <div id="missions"></div>
+      <div class="legalrow">
+        <a href="legal/privacy.html" data-i18n="privacyLink">Privacy</a>
+        <span class="legalsep" aria-hidden="true">·</span>
+        <a href="legal/terms.html" data-i18n="termsLink">Terms</a>
+      </div>
+      <div class="pulse" data-i18n="holdToStart">HOLD TO START</div>
+      <p id="escHint" class="sub dim" style="display:none" data-i18n="escSettings">Esc — settings</p>
+    </div>
+  </div>
+
+  <!-- Garage / store overlay -->
+  <div id="storeOverlay" class="overlay hidden">
+    <div class="panel storepanel">
+      <div id="storeTitle" data-i18n="storeTitle">GARAGE</div>
+      <p class="sub"><span data-i18n="storeCoins">Coins</span>: 🪙 <span id="storeCoins">0</span></p>
+      <div id="carGrid"></div>
+      <div class="btnrow">
+        <button id="storeClose" class="btn primary" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-ontwerper (community-cars: puur cosmetisch, zelfde physics voor iedereen) -->
+  <div id="designOverlay" class="overlay hidden">
+    <div class="panel storepanel">
+      <div id="designTitle" data-i18n="designerTitle">Design your car</div>
+      <p class="sub" data-i18n="designFair">Cosmetic only — every car drives, brakes and collides exactly the same.</p>
+      <div class="settingrow"><span data-i18n="designName">Name</span><input id="designName" class="designinput" maxlength="16" type="text"></div>
+      <div class="settingrow"><span data-i18n="designBody">Body</span><input id="designColor" type="color" value="#ff5da2"></div>
+      <div class="settingrow"><span data-i18n="designGlow">Glow</span><input id="designGlow" type="color" value="#ff2e88"></div>
+      <div class="designlabel" data-i18n="designTemplate">Template</div>
+      <div id="designTemplates" class="designtemplates"></div>
+      <div class="designlabel" data-i18n="designDraw">Tap the canvas to draw your own shape</div>
+      <canvas id="designCanvas" width="280" height="150"></canvas>
+      <div class="btnrow">
+        <button id="designUndo" class="btn" data-i18n="designUndo">Undo</button>
+        <button id="designClear" class="btn" data-i18n="designClear">Clear</button>
+      </div>
+      <div class="designlabel" data-i18n="designPreview">Preview</div>
+      <canvas id="designPreview" width="280" height="150"></canvas>
+      <div id="designMsg" class="sub"></div>
+      <div class="btnrow">
+        <button id="designSave" class="btn primary" data-i18n="designSave">Save car</button>
+        <button id="designCopy" class="btn" data-i18n="designCopy">Copy share code</button>
+        <button id="designClose" class="btn" data-i18n="close">Close</button>
+      </div>
+      <div class="designlabel" data-i18n="designImport">Import a shared design</div>
+      <textarea id="designImportText" class="designinput" rows="3"></textarea>
+      <div class="btnrow">
+        <button id="designImportBtn" class="btn" data-i18n="designImportBtn">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instellingen (alleen zichtbaar op pc via Esc; op mobiel blijven de knoppen linksonder) -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="panel">
+      <div id="settingsTitle" data-i18n="settings">Settings</div>
+      <div class="settingrow"><span data-i18n="language">Language</span><span id="settingsLangSlot"></span></div>
+      <div class="settingrow"><span data-i18n="volume">Volume</span><span id="settingsSoundSlot"></span></div>
+      <div class="legalrow settingslegal">
+        <a href="legal/privacy.html" data-i18n="privacyLink">Privacy</a>
+        <span class="legalsep" aria-hidden="true">·</span>
+        <a href="legal/terms.html" data-i18n="termsLink">Terms</a>
+      </div>
+      <div class="btnrow">
+        <button id="settingsClose" class="btn primary" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track-testpaneel: elke library-track direct proberen (nieuwe tracks testen) -->
+  <div id="testOverlay" class="overlay hidden">
+    <div class="panel storepanel">
+      <div id="testTitle" data-i18n="testTracks">Test tracks</div>
+      <p class="sub" data-i18n="testTracksSub">Tap a track to race it right away. Flat = longest flat-out stretch.</p>
+      <div id="testList"></div>
+      <div class="btnrow">
+        <button id="testClose" class="btn primary" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finish overlay -->
+  <div id="finishOverlay" class="overlay hidden">
+    <div class="panel">
+      <div id="finishTitle" data-i18n="finish">FINISH</div>
+      <div id="finishTime">0:00.00</div>
+      <div id="finishDelta"></div>
+      <div id="finishStats" class="sub"></div>
+      <div id="finishMissions"></div>
+      <p id="submitStatus" class="sub submit-status" role="status" aria-live="polite" data-submit-status></p>
+      <p class="sub dim reset-countdown" data-reset-countdown></p>
+      <div id="finishHint" class="sub dim" data-i18n="tapAnywhereRetry">Tap anywhere (or press R) to retry instantly</div>
+      <div class="btnrow">
+        <button id="againBtn" class="btn primary" data-i18n="again">Retry</button>
+        <button id="nextBtn" class="btn" data-i18n="nextDayBtn">Next day</button>
+        <button id="shareBtn" class="btn" data-i18n="share">Share</button>
+        <button id="finishSignInBtn" class="btn" data-i18n="signInGoogle" style="display:none">Sign in with Google</button>
+        <button id="finishDiscordSignInBtn" class="btn discord" data-i18n="signInDiscord" style="display:none">Sign in with Discord</button>
+        <button id="clipBtn" class="btn" style="display:none" data-i18n="clip">Clip</button>
+      </div>
+      <div class="btnrow finishnavrow">
+        <button id="finishLeaderboardBtn" class="btn lbbtn" data-i18n="leaderboard" data-i18n-aria="leaderboardAria" aria-label="Leaderboard">Leaderboard</button>
+      </div>
+      <button id="finishGarageBtn" class="garagebtn">🚗 <span data-i18n="garage">Garage</span> · 🪙 <span id="finishCoinBalance">0</span></button>
+    </div>
+  </div>
+
+  <div id="errorOverlay" class="overlay hidden">
+    <div class="panel"><p id="errorText">Could not load the track.</p></div>
+  </div>
+</div>
+
+<script src="sim.js"></script>
+<script src="i18n.js"></script>
+<script src="api.js"></script>
+<!-- Gedeelde UTC-kalender: zelfde datum->track-mapping als de Worker. -->
+<script src="track-calendar.js"></script>
+<script src="ghost-link.js"></script>
+<script src="share-card.js"></script>
+<!-- clip.js bewust niet geladen: Clip-knop verborgen tot de recorder betrouwbaar werkt -->
+<script src="car-design.js"></script>
+<!-- Scorebord-module (apart bestand van een andere agent): vóór game.js zodat
+     window.NeonLeaderboard beschikbaar is zodra game.js zijn handlers opzet. -->
+<script src="leaderboard.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

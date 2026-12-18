@@ -1,0 +1,17 @@
+{
+  "challenge_id": "a3Xk91mP",
+  "challenger_name": "Mia",
+  "challenger_time_ms": 19420,
+  "player_time_ms": 19240,
+  "day": 142,
+  "track_seed": "seed-day142-v2.1",
+  "accent_color": "#00ffaa",
+  "title": "Beat Mia's 0:19.42",
+  "paths": [
+    { "name": "SwiftFox12", "pattern": "dashed", "timeMs": 21100, "points": [{"x":120,"y":1050},{"x":300,"y":850},{"x":500,"y":1100}] },
+    { "name": "NightOwl7", "pattern": "dotted", "timeMs": 20500, "points": [{"x":150,"y":1020},{"x":350,"y":820},{"x":550,"y":1080}] },
+    { "name": "Mia", "isPlayer": false, "pattern": "solid", "timeMs": 19420, "points": [{"x":180,"y":980},{"x":420,"y":800},{"x":620,"y":1040}] },
+    { "name": "You", "isPlayer": true, "pattern": "dash-dot", "timeMs": 19240, "points": [{"x":220,"y":940},{"x":480,"y":780},{"x":680,"y":1020}] }
+  ],
+  "note": "Real points should come from server replay; synthetic curve is used if missing."
+}

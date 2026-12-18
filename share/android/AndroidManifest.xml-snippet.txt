@@ -1,0 +1,17 @@
+<!-- Snippet voor AndroidManifest.xml — intent-filter voor Android App Links -->
+<!-- Plaats binnen <activity android:name=".MainActivity" ... > -->
+
+<intent-filter android:autoVerify="true">
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="https" android:host="neonlap.app" android:pathPrefix="/challenge/" />
+</intent-filter>
+
+<!-- Fallback custom scheme voor interne navigatie of als App Link niet direct Open -->
+<intent-filter>
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="neonlap" android:host="challenge" />
+</intent-filter>

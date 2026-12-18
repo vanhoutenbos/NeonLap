@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Neon Lap — Challenge</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="../renderer/card-renderer.js"></script>
+</head>
+<body>
+  <main class="container">
+    <header class="brand">
+      <span class="dot"></span>
+      Neon Lap
+    </header>
+
+    <section class="hero" id="hero">
+      <h1 id="headline">Loading challenge…</h1>
+      <div id="card-preview"></div>
+      <a id="play-btn" class="cta" href="#" target="_blank" rel="noopener">Install Neon Lap — Play Store</a>
+      <p class="sub">Link opens the app directly if it’s installed</p>
+    </section>
+
+    <section class="info">
+      <p><strong>What is this?</strong> A friend shared their ghost replay from today’s track. The link carries the challenge through the Play Store install, so the app opens straight to it.</p>
+      <ul>
+        <li>Same track for everyone each day.</li>
+        <li>Ghost replay previews are rendered as SVG (animated, neon style).</li>
+        <li>No account needed to open a challenge; sign in to save a time and send your own.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>Cloudflare Pages • Android App Links verified • Play Install Referrer enabled</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

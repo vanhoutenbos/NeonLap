@@ -1,0 +1,26 @@
+{
+  "name": "neon-lap-backend",
+  "version": "1.0.0",
+  "description": "Cloudflare Workers backend for Neon Lap — mobile one-button neon racing game",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "wrangler d1 migrations apply neon-lap-db",
+    "db:migrate:local": "wrangler d1 migrations apply neon-lap-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply neon-lap-db --remote",
+    "seed:tracks": "node scripts/seed_tracks.js",
+    "verify:replay": "node scripts/verify_replay.js",
+    "test": "npm run typecheck && npm run verify:replay"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240601.0",
+    "typescript": "^5.5.0",
+    "wrangler": "^4.174.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

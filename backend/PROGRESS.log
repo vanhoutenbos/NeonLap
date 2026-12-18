@@ -1,0 +1,78 @@
+# Bouwvoortgang — Neon Lap Backend (MVP)
+Gemaakt: 28 oktober 2026 | Locatie: F:\s\LapRace\backend\
+
+---
+
+## Gemaakte bestanden (concreet)
+
+| Bestand | Doel | Status |
+|---|---|---|
+| `migrations/0001_initial_schema.sql` | D1 schema (users, tracks, runs, friends, leagues, points, rate_limits, sessions) | ✅ Gemaakt |
+| `src/index.ts` | Cloudflare Worker — alle routes (+ CORS) | ✅ Gemaakt |
+| `src/types.ts` | TypeScript interfaces | ✅ Gemaakt |
+| `src/db.ts` | D1 queries + generated names + leaderboard + tracks | ✅ Gemaakt |
+| `src/auth.ts` | Google OAuth authorization code flow | ✅ Gemaakt |
+| `src/ratelimit.ts` | Per-account + IP rate limits (30s / 20d) | ✅ Gemaakt |
+| `pages/index.html` | Landing page voor challenge-links + Play Install Referrer | ✅ Gemaakt |
+| `wrangler.toml` | Project + D1 binding (DB ID nog te vullen) | ✅ Gemaakt |
+| `package.json` | Scripts (dev, deploy, db:migrate) | ✅ Gemaakt |
+| `tsconfig.json` | TypeScript config (ES2022, workers-types) | ✅ Gemaakt |
+| `API_CONTRACT.md` | Alle endpoints + request/response shapes | ✅ Gemaakt |
+| `README.md` | Setup, schema, anti-cheat, dependencies, blockers | ✅ Gemaakt |
+
+---
+
+## Wat werkt (functioneel)
+
+- **Scaffold**: volledige Cloudflare Workers project met D1, TypeScript, wrangler.
+- **D1 schema**: alle 10 tabeltypen uit plan (§8 Technology) aanwezig als migration.
+- **Auth**: Google OAuth flow (build URL → callback → exchange → session cookie + D1).
+- **Namen**: `generateName()` (adjective + animal + number), geen profanity filter (beslissing §10, MVP).
+- **Tracks**: `/tracks/today` + `/tracks?day=...`; cache 30–60s (`Cache-Control`).
+- **Run-start token**: `/run-start` maakt token, geeft track terug; rate limit 1/30s.
+- **Run-upload**: `/run-upload` accepteert `token` + `inputs`; plausibility checks (stijgende timestamps, tap rate ≥50ms, count, span); honeypot (`honeypot_filled`); opslaan als `pending`.
+- **Leaderboard**: `/leaderboard?type=global|region|friends&day=`; alleen `verified`; top-100-per-user (MIN time); 30–60s cache.
+- **Anti-cheat (Fase 1)**: token + plausibility + honeypot + rate limits + geen client-time vertrouwd. Volledige server-simulatie (§9 Fase 2) uitgesteld naar v2.0.
+- **Day rollover**: UTC (`new Date().toISOString().split('T')[0]`); nooit vertrouwt telefoon-klok.
+- **Pages landing**: `pages/index.html` met Android App Links context + Play Install Referrer referentie.
+- **CORS**: `Access-Control-Allow-Origin: *` voor mobile / web.
+
+---
+
+## Wat nog niet werkt / blokkers
+
+1. **D1 database niet aangemaakt / gemigreerd** — `wrangler.toml` bevat placeholder (`REPLACE_WITH_D1_DATABASE_ID`). Need: `wrangler d1 create neon-lap-db`; update binding; `wrangler d1 migrations apply`.
+2. **Google OAuth secrets ontbreken** — geen `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `wrangler secret`.
+3. **Geen echte track-data** — `pregenerateTracks()` is stub; `tracks` tabel leeg tot invoeging of admin-calls.
+4. **Server-simulatie (v2.0) ontbreekt** — `verified_time_ms` komt momenteel van plausibility, niet van headless Godot. Cloudflare Containers bind/model nodig.
+5. **Leagues / points endpoints niet geïmplementeerd** — tabellen bestaan; geen `/league`-routes in `index.ts`.
+6. **Continent-fallback voor region-board** — `region` is landcode; continent-kolom / fallback-logica ontbreekt.
+7. **R2 binding niet geconfigureerd** — voor v2.0 replay-upload / container output.
+8. **Statistical too-perfect check** — structuur aanwezig (`inputs_length`, `input_span_ms`) maar algoritme niet afgestemd.
+9. **Play Store / `assetlinks.json` / Godot App-Link plugin** — buiten backend-scope, maar blokkeert volledige link-werking.
+
+---
+
+## Afhankelijkheden van andere agenten (coördinatie)
+
+- **Godot agent (`godot/`)**: bevestig `inputs` format (`[{t,a},...]` vs array), bevestig `claimed_time_ms` en `token` gebruik in upload-payload.
+- **Tracks agent (`tracks/`)**: geef `generator_version` conventie; bevestig seed + feel + accent output voor dagelijkse generaties.
+- **Marketing / App Links**: domein voor `assetlinks.json`; Play Install Referrer string-formaat.
+
+---
+
+## Cost / Tier (vanaf plan §8)
+
+- **Workers Free**: 100k req/dag — genoeg voor MVP.
+- **D1 Free**: 5M reads / 100k writes / dag — monitoreer bij groei.
+- **Containers (v2.0)**: start gratis; ~$0.00003/run als alles geverifieerd. Phase 2 (top + samples) verlaagt dit sterk.
+- **EU region / GDPR**: project in EU (D1 primair), geen persoonlijke data buiten EU.
+
+---
+
+## Volgende stap (aanbeveling)
+
+1. `wrangler d1 create neon-lap-db` → vervang DB-ID in `wrangler.toml` → `npm run db:migrate`.
+2. Maak Google Cloud Console OAuth-app → `wrangler secret put GOOGLE_CLIENT_ID` + `SECRET`.
+3. Roep `pregenerateTracks()` aan (of maak admin-route) voor 14 dagen vooruit.
+4. Coördineer met Godot-agent over `run-upload` payload-format.
