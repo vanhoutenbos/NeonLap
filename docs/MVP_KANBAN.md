@@ -291,6 +291,16 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
 - [ ] **D2 [MVP] Discord community CTA** — not built yet; needs the Discord invite URL.
 - [ ] **F1-F4 [MVP] Ads + consent** — not built yet (needs provider/consent decisions from `PRODUCT_VISION.md`).
 
+### Sprint 2 live QA check (18 Dec 2026, headless Edge against production)
+
+- **Verified submit E2E (production Worker + D1):** temp QA user → `POST /run-start` (`w3`, 2026-12-18) → `POST /run-upload` with valid deterministic inputs returned `status: "verified"` with server `verified_time_ms` matching the client replay; replaying the same token was rejected; `/leaderboard` then listed the QA run; QA rows/sessions/tokens cleaned up afterwards (DB back to baseline: 1 user, 4 sessions, 4 runs).
+- **Frontend smoke (live):** title/day/track (`W3 · WACKY`, seed 78137, server track), Google + Discord sign-in buttons, Leaderboard button, `window.NeonLeaderboard`/`NeonApi` present, SW controller active, 0 page errors / 0 console errors online.
+- **Leaderboard:** opens as `role=dialog` `aria-modal=true`, shows "Today · 2026-12-18", verified-only note, guest sign-in banner, live row `#1 jp google 0:48.23`; refresh re-fetches; Escape closes. Forced offline refresh shows error state + Retry; Retry after reconnecting restores the row.
+- **Offline shell:** reload while offline serves the cached app, shows `W3 · WACKY` / server track info, `Offline — racing locally · runs saved on this device`, ready overlay visible, no error overlay.
+- **Bug found + fixed:** SW v16 cached Pages' 308-redirected responses for `legal/privacy.html`, `legal/terms.html` and `index.html` under the `.html` keys; offline navigation to those pages failed with a browser network error (redirected response cannot answer a navigation request). **Fix (SW `neonlap-v17`):** `deRedirect()` re-wraps redirected responses before caching/serving. Re-verified live: cache has 26 entries, 0 redirected; online click flow home → Privacy → Terms → Back to game works with SW active; offline navigation to `/`, `/index.html`, `/legal/privacy.html`, `/legal/terms.html` and the offline Privacy → Terms → Back-to-game click flow all load from cache; returns to the game shell with the cached track (`readyInfo` shown).
+- **Legal pages:** privacy + terms render with titles/h1s, last-updated date, contact email, reciprocal links; owner review before store launch still open.
+- **Still open:** real-phone pass (Discord sign-in round trip, 9-track feel QA, explicit verified run on phone with signed-in account).
+
 ## Done
 
 - [x] Existing playable web prototype (local-only): sim, ghosts, ghost links, share card, garage cosmetics, PWA shell.
