@@ -9,19 +9,19 @@ in [`../docs/ENGINE_CHOICE.md`](../docs/ENGINE_CHOICE.md).
 
 ```powershell
 cd F:\s\LapRace\web
-python -m http.server 8777
-# open http://localhost:8777/
+python -m http.server 8787
+# open http://localhost:8787/
 ```
 
 Niet via `file://` openen — de tracks worden via `fetch` geladen en de
 service worker heeft http(s) nodig. Op je telefoon in het netwerk:
-`python -m http.server 8777` bindt op alle interfaces; open
-`http://<ip-van-je-pc>:8777/` in de telefoonbrowser.
+`python -m http.server 8787` bindt op alle interfaces; open
+`http://<ip-van-je-pc>:8787/` in de telefoonbrowser.
 
 Lokale pagina's praten standaard tegen `http://127.0.0.1:8787`. Zonder een
 lokale Worker betekent dat: gastmodus, lokale oefentracks en geen run-upload —
 vandaar dat sign-in lokaal niet werkt terwijl de gedeployte site dat wel doet.
-Open `http://localhost:8777/?api=prod` om dezelfde backend als de deploy te
+Open `http://localhost:8787/?api=prod` om dezelfde backend als de deploy te
 gebruiken (sign-in, servertrack en ranked runs); `?api=local` gaat terug.
 Als de knop écht ontbreekt (niet alleen niet werkt), haal dan de service worker
 weg (DevTools → Application → Unregister) of open een incognito-tab: de

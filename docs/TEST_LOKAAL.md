@@ -3,8 +3,8 @@
 ## ⭐ 1. Webversie (HTML/PWA) — dit is nu de speelbare versie
 ```
 cd F:\s\LapRace\web
-python -m http.server 8777
-# open http://localhost:8777/  (of http://<pc-ip>:8777/ op je telefoon)
+python -m http.server 8787
+# open http://localhost:8787/  (of http://<pc-ip>:8787/ op je telefoon)
 node test-sim.js   # headless sim-tests (eindigbaar / deterministisch / eerlijk)
 ```
 - Volledige loop: hold = gas, release = rem, PB-ghost na 1e finish, finish-scherm
@@ -36,7 +36,7 @@ node cards/gen-card.js  # maakt test-output.svg
 - Challenge URL: `neonlap.app/challenge/{id}` (lokale landing nog niet live)
 
 ## 5. Wat je test (1e run)
-1. Open `http://localhost:8777/` (webversie, zie §1)
+1. Open `http://localhost:8787/` (webversie, zie §1)
 2. 1e run: geen ghosts (tegen niemand), PB-pill toont "—"
 3. Na finish: tijd + PB opgeslagen; bij Opnieuw rijdt je PB-ghost mee, delta groen/rood
 4. HUD: delta (groot), timer, REM-waarschuwing, dag-pill, PB-pill
@@ -44,7 +44,7 @@ node cards/gen-card.js  # maakt test-output.svg
 6. Ad nog niet actief (pas na MVP)
 
 ## 6. Telefoon (later)
-- Web/PWA: open op telefoon via `http://<pc-ip>:8777/`, of deploy naar Cloudflare Pages
+- Web/PWA: open op telefoon via `http://<pc-ip>:8787/`, of deploy naar Cloudflare Pages
 - Store-wrapping (TWA voor Play, Capacitor voor App Store) staat in `../web/README.md`
 
 ## Blokkers voor nu

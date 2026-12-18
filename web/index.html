@@ -4,202 +4,499 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Neon Lap — one-button neon racer</title>
-<meta name="theme-color" content="#050816">
+<meta name="theme-color" content="#050817">
 <meta name="description" content="Neon Lap: one-button top-down neon racing. Same track for everyone every day. Hold to accelerate, release to brake.">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<!-- leaderboard.css staat apart zodat de scorebord-stijlen (.lb-*) de game-shell niet raken. -->
-<link rel="stylesheet" href="leaderboard.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css?v=28">
+<link rel="stylesheet" href="/leaderboard.css?v=28">
 </head>
 <body>
-<div id="game">
+
+<!-- ============================================================
+     PUBLIC LANDING (/)
+     ============================================================ -->
+<main id="view-landing" class="view landing" hidden>
+  <header class="landing-header">
+    <a class="brand" href="/" data-route="/" aria-label="Neon Lap">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><path d="M5 24 C5 12 14 6 23 10 C30 13 28 22 20 22 C13 22 13 14 19 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-name">NEON<span>LAP</span></span>
+    </a>
+    <a class="btn primary small" href="/play" data-route="/play" data-i18n="navPlay">Play</a>
+  </header>
+
+  <section class="landing-hero">
+    <div class="landing-hero-copy">
+      <p class="kicker" data-i18n="landingEyebrow">ONE-BUTTON NEON RACER</p>
+      <h1 class="landing-title">
+        <span data-i18n="landingH1a">One button.</span>
+        <span class="grad" data-i18n="landingH1b">One track.</span>
+        <span data-i18n="landingH1c">Every day.</span>
+      </h1>
+      <p class="landing-lead" data-i18n="landingLead">Hold to accelerate. Release to brake. Beat the daily track and race your own ghost.</p>
+      <div class="landing-cta">
+        <a class="btn primary big" href="/play" data-route="/play" data-i18n="landingPlay">PLAY FREE</a>
+        <a class="btn ghost big" href="#how" data-i18n="landingHowCta">How it works</a>
+      </div>
+      <div id="landingToday" class="landing-today" hidden>
+        <span class="kicker" data-i18n="landingTodayLabel">TODAY'S DAILY</span>
+        <span id="landingTodayText" class="landing-today-text">—</span>
+      </div>
+    </div>
+    <div class="landing-hero-art" aria-hidden="true">
+      <canvas id="landingTrackCanvas" width="720" height="720"></canvas>
+      <div class="landing-glow landing-glow-a"></div>
+      <div class="landing-glow landing-glow-b"></div>
+    </div>
+  </section>
+
+  <section id="how" class="landing-section">
+    <p class="kicker center" data-i18n="landingHowTitle">HOW IT WORKS</p>
+    <div class="landing-steps">
+      <article class="step-card">
+        <span class="step-num">01</span>
+        <h2 data-i18n="landingStep1Title">Hold to accelerate</h2>
+        <p data-i18n="landingStep1Body">Press and hold anywhere to go flat out.</p>
+      </article>
+      <article class="step-card">
+        <span class="step-num">02</span>
+        <h2 data-i18n="landingStep2Title">Release to brake</h2>
+        <p data-i18n="landingStep2Body">Let go before the corner. Too fast and you slide wide.</p>
+      </article>
+      <article class="step-card">
+        <span class="step-num">03</span>
+        <h2 data-i18n="landingStep3Title">Beat your ghost</h2>
+        <p data-i18n="landingStep3Body">Every run is saved. Race your personal best or last run.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <p class="kicker center" data-i18n="landingFeaturesTitle">BUILT FOR FAIR RACING</p>
+    <div class="landing-features">
+      <article class="feature-card">
+        <h2 data-i18n="landingF1Title">Daily Challenge</h2>
+        <p data-i18n="landingF1Body">Same track for everyone. A new one every day at 00:00 UTC.</p>
+      </article>
+      <article class="feature-card">
+        <h2 data-i18n="landingF2Title">Verified ranks</h2>
+        <p data-i18n="landingF2Body">Sign in to post times. The server re-simulates every run.</p>
+      </article>
+      <article class="feature-card">
+        <h2 data-i18n="landingF3Title">Ghost racing</h2>
+        <p data-i18n="landingF3Body">Race your PB ghost, your last run, or go solo with no ghost.</p>
+      </article>
+      <article class="feature-card">
+        <h2 data-i18n="landingF4Title">No pay-to-win</h2>
+        <p data-i18n="landingF4Body">Every car handles identically. Flux only unlocks new looks.</p>
+      </article>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <span data-i18n="landingFooterNote">Free to play in your browser · 13+</span>
+    <nav class="legal-links" aria-label="Legal">
+      <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
+      <span aria-hidden="true">·</span>
+      <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
+      <span aria-hidden="true">·</span>
+      <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a>
+    </nav>
+  </footer>
+</main>
+
+<!-- ============================================================
+     PLAY SHELL (header + screens + bottom nav)
+     ============================================================ -->
+<div id="play-shell" class="shell" hidden>
+  <header class="app-header">
+    <a class="brand" href="/play" data-route="/play" aria-label="Neon Lap">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24"><path d="M5 24 C5 12 14 6 23 10 C30 13 28 22 20 22 C13 22 13 14 19 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-name">NEON<span>LAP</span></span>
+    </a>
+    <div class="header-actions">
+      <button type="button" id="fluxChip" class="flux-chip" data-route="/play/garage" data-i18n-aria="fluxAria" aria-label="Flux balance — open garage">
+        <span class="flux-icon" aria-hidden="true">◆</span>
+        <span id="coinBalance" class="num">0</span>
+        <span class="flux-word" data-i18n="flux">Flux</span>
+      </button>
+      <button type="button" id="profileChip" class="profile-chip" data-route="/play/profile" data-i18n-aria="profileAria" aria-label="Open profile">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4-7 8-7s7 2.5 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="profileDot" class="profile-dot" hidden></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="playMain" class="play-main">
+
+    <!-- TRACK MENU HUB (/play) -->
+    <section id="screen-tracks" class="screen" hidden>
+      <div class="daily-card" id="dailyCard">
+        <div class="daily-top">
+          <span class="kicker cyan" data-i18n="dailyChallenge">DAILY CHALLENGE</span>
+          <span class="reset-count small" data-reset-countdown></span>
+        </div>
+
+        <div class="daily-preview">
+          <canvas id="trackPreview" width="640" height="300" aria-hidden="true"></canvas>
+          <div class="daily-preview-shade" aria-hidden="true"></div>
+          <div class="daily-title-wrap">
+            <h1 id="dailyTrackTitle" class="daily-title">—</h1>
+            <div class="daily-chips">
+              <span id="dailyTheme" class="chip magenta">—</span>
+              <span id="dailyDistance" class="chip">— km</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="daily-stats">
+          <div class="stat">
+            <span class="stat-label" data-i18n="personalBest">PERSONAL BEST</span>
+            <span id="dailyPb" class="stat-value num">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label" data-i18n="globalPosition">GLOBAL POSITION</span>
+            <span id="dailyPosition" class="stat-value num">—</span>
+          </div>
+        </div>
+
+        <div class="daily-race">
+          <span class="field-label" data-i18n="raceAgainst">RACE AGAINST</span>
+          <div class="segmented" role="group" data-i18n-aria="raceAgainst" aria-label="Race against">
+            <button type="button" class="seg-opt ghost-opt" data-source="pb" aria-pressed="false" data-i18n="ghostPb">PB Ghost</button>
+            <button type="button" class="seg-opt ghost-opt" data-source="last" aria-pressed="false" data-i18n="ghostLast">Last Run</button>
+            <button type="button" class="seg-opt ghost-opt" data-source="off" aria-pressed="false" data-i18n="ghostOff">No Ghost</button>
+          </div>
+        </div>
+
+        <button type="button" id="goToTrackBtn" class="btn primary big block" data-i18n="goToTrack">GO TO TRACK</button>
+        <a class="link-btn" href="/play/practice" data-route="/play/practice" data-i18n="practiceMode">Practice tracks</a>
+      </div>
+
+      <section class="card missions-card">
+        <div id="missions"></div>
+      </section>
+    </section>
+
+    <!-- RESULTS (/play/results) -->
+    <section id="screen-results" class="screen" hidden>
+      <div class="screen-head">
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
+        <div class="screen-head-title">
+          <span id="resultsKicker" class="kicker cyan">RUN COMPLETE</span>
+          <span id="resultsTrack" class="sub">—</span>
+        </div>
+      </div>
+
+      <div class="card result-hero">
+        <div id="resultsTime" class="result-time num">0:00.00</div>
+        <div id="resultsDelta" class="result-delta">—</div>
+        <div id="resultsGrade" class="result-grade"></div>
+        <div class="result-meta">
+          <div class="stat">
+            <span class="stat-label" data-i18n="dailyPosition">DAILY POSITION</span>
+            <span id="resultsPosition" class="stat-value num">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label" data-i18n="personalBest">PERSONAL BEST</span>
+            <span id="resultsPb" class="stat-value num">—</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-title" data-i18n="sectorBreakdown">SECTOR SPLITS</div>
+        <div id="resultsSectors" class="sector-table"></div>
+        <p class="fineprint" data-i18n="wbNoRecord">World-best sector records: No record yet</p>
+      </section>
+
+      <section class="card flux-card">
+        <div class="card-title" data-i18n="fluxEarnedTitle">FLUX EARNED</div>
+        <div class="flux-earned-row">
+          <span class="flux-icon big" aria-hidden="true">◆</span>
+          <span id="resultsFlux" class="flux-earned num">+0</span>
+          <span class="flux-word" data-i18n="flux">Flux</span>
+        </div>
+        <div id="resultsFluxBreakdown" class="flux-breakdown"></div>
+      </section>
+
+      <section class="card status-card">
+        <p id="resultsStatus" class="submit-status" role="status" aria-live="polite" data-submit-status></p>
+        <div id="resultsSignInBox" class="signin-box" hidden>
+          <p class="sub" data-i18n="resultsSignInHint">Sign in to post this run to the verified leaderboard.</p>
+          <div class="btn-row">
+            <button id="finishSignInBtn" type="button" class="btn social" style="display:none" data-i18n="signInGoogle">Sign in with Google</button>
+            <button id="finishDiscordSignInBtn" type="button" class="btn social discord" style="display:none" data-i18n="signInDiscord">Sign in with Discord</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="result-actions">
+        <button type="button" id="resultsAgainBtn" class="btn primary big block" data-i18n="resultsAgain">Race Again</button>
+        <button type="button" id="resultsGhostBtn" class="btn block" data-i18n="resultsGhost">Race Against PB Ghost</button>
+        <div class="btn-row">
+          <button type="button" id="resultsShareBtn" class="btn" data-i18n="share">Share</button>
+          <button type="button" id="resultsMenuBtn" class="btn" data-i18n="resultsMenu">Track Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GARAGE (/play/garage) -->
+    <section id="screen-garage" class="screen" hidden>
+      <div class="screen-head">
+        <div class="screen-head-title">
+          <span class="kicker cyan" data-i18n="garageSection">GARAGE</span>
+          <span class="sub" data-i18n="garageSub">Cars are cosmetic only — every car drives the same.</span>
+        </div>
+      </div>
+      <div class="card garage-current">
+        <div class="garage-line">
+          <span class="stat-label" data-i18n="currentCar">CURRENT CAR</span>
+          <strong id="garageCarName">Arrow</strong>
+        </div>
+        <div class="garage-line">
+          <span class="stat-label" data-i18n="fluxBalance">FLUX BALANCE</span>
+          <strong class="flux-text"><span class="flux-icon" aria-hidden="true">◆</span> <span id="storeCoins" class="num">0</span></strong>
+        </div>
+      </div>
+      <div id="carGrid" class="car-grid"></div>
+    </section>
+
+    <!-- PROFILE (/play/profile) -->
+    <section id="screen-profile" class="screen" hidden>
+      <div class="screen-head">
+        <div class="screen-head-title">
+          <span class="kicker cyan" data-i18n="profileSection">PROFILE</span>
+          <span id="profileName" class="sub">—</span>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-title" data-i18n="accountTitle">ACCOUNT</div>
+        <p id="accountState" class="sub account-state" role="status" aria-live="polite" data-i18n="guestState">Guest — local only · not on leaderboard</p>
+        <div class="btn-row account-actions">
+          <button id="signInBtn" type="button" class="btn social" data-i18n="signInGoogle">Sign in with Google</button>
+          <button id="discordSignInBtn" type="button" class="btn social discord" data-i18n="signInDiscord">Sign in with Discord</button>
+          <button id="signOutBtn" type="button" class="btn" data-i18n="signOut" style="display:none">Sign out</button>
+        </div>
+        <p class="fineprint" data-i18n="profileLocalNote">Runs and best times are saved on this device. Sign in to post verified times.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="profileStatsTitle">YOUR NUMBERS</div>
+        <div class="profile-stats">
+          <div class="stat"><span class="stat-label" data-i18n="profileFlux">Flux balance</span><span id="profileFlux" class="stat-value num">0</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="profileFinishes">Finishes</span><span id="profileFinishes" class="stat-value num">0</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="profileClean">Clean runs</span><span id="profileClean" class="stat-value num">0</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="profilePbs">Personal bests</span><span id="profilePbs" class="stat-value num">0</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="profileStreak">Day streak</span><span id="profileStreak" class="stat-value num">0</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="profileCars">Cars owned</span><span id="profileCars" class="stat-value num">0</span></div>
+        </div>
+      </section>
+
+      <nav class="menu-list" aria-label="Profile links">
+        <a class="menu-row" href="/play/settings" data-route="/play/settings">
+          <span data-i18n="settings">Settings</span><span aria-hidden="true">›</span>
+        </a>
+        <a class="menu-row" href="/play/practice" data-route="/play/practice">
+          <span data-i18n="testTracks">Practice tracks</span><span aria-hidden="true">›</span>
+        </a>
+      </nav>
+
+      <nav class="legal-links" aria-label="Legal">
+        <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
+        <span aria-hidden="true">·</span>
+        <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
+      </nav>
+    </section>
+
+    <!-- SETTINGS (/play/settings) -->
+    <section id="screen-settings" class="screen" hidden>
+      <div class="screen-head">
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
+        <div class="screen-head-title">
+          <span class="kicker cyan" data-i18n="settingsSection">SETTINGS</span>
+        </div>
+      </div>
+
+      <section class="card">
+        <label class="setting-row">
+          <span data-i18n="language">Language</span>
+          <select id="langSelect" class="select" data-i18n-aria="language" aria-label="Language"></select>
+        </label>
+        <div class="setting-row">
+          <span data-i18n="sound">Sound</span>
+          <button id="soundBtn" type="button" class="toggle-btn" aria-label="Sound on" title="Sound on">🔊</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="legalTitle">LEGAL</div>
+        <nav class="legal-links left" aria-label="Legal">
+          <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
+          <span aria-hidden="true">·</span>
+          <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
+        </nav>
+        <p class="fineprint">laprace@vanhoutensolutions.nl</p>
+      </section>
+    </section>
+
+    <!-- PRACTICE (/play/practice) -->
+    <section id="screen-practice" class="screen" hidden>
+      <div class="screen-head">
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
+        <div class="screen-head-title">
+          <span class="kicker cyan" data-i18n="practiceTitle">PRACTICE</span>
+          <span class="sub" data-i18n="practiceSub">Pick any track. Only today's daily track counts for the leaderboard.</span>
+        </div>
+      </div>
+      <div id="testList" class="practice-list"></div>
+    </section>
+
+  </main>
+
+  <nav id="playNav" class="bottom-nav" aria-label="Main">
+    <a class="nav-item" href="/play" data-route="/play" data-nav="tracks">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span data-i18n="navTracks">Tracks</span>
+    </a>
+    <a class="nav-item" href="/play/leaderboard" data-route="/play/leaderboard" data-nav="ranks">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="navRanks">Ranks</span>
+    </a>
+    <a class="nav-item" href="/play/garage" data-route="/play/garage" data-nav="garage">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l1.5-5A2 2 0 0 1 7.4 9.5h9.2a2 2 0 0 1 1.9 1.5L20 16v3h-2.5v-1.5h-11V19H4v-3zM6.5 16h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="13.5" r="0.8" fill="currentColor"/><circle cx="16.5" cy="13.5" r="0.8" fill="currentColor"/></svg>
+      <span data-i18n="navGarage">Garage</span>
+    </a>
+    <a class="nav-item" href="/play/profile" data-route="/play/profile" data-nav="profile">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4-7 8-7s7 2.5 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span data-i18n="navProfile">Profile</span>
+    </a>
+  </nav>
+</div>
+
+<!-- ============================================================
+     RACE VIEW (/play/race) — full-screen canvas + HUD
+     ============================================================ -->
+<section id="race-view" class="race-view" hidden aria-label="Race">
   <canvas id="cv"></canvas>
 
   <!-- HUD -->
   <div id="hud">
-    <div id="topcenter">
-      <div id="deltaLabel" class="delta">--.--</div>
-      <div id="timerLabel" class="timer">0:00.00</div>
-      <div id="brakeWarn" data-i18n="brake">BRAKE! ⚠</div>
-      <div id="sectorLabel"></div>
+    <div class="hud-top">
+      <div class="hud-left">
+        <button id="pauseBtn" type="button" class="hud-iconbtn" data-i18n-aria="pauseAria" aria-label="Pause">&#9208;</button>
+        <div id="sectorStrip" class="sector-strip" data-i18n-aria="telemetryAria" aria-label="Sector telemetry">
+          <div class="sector-cell" data-sector="0"><span class="sector-k">S1</span><span class="sector-t num" id="sectorTime0">—</span><span class="sector-d num" id="sectorDelta0"></span></div>
+          <div class="sector-cell" data-sector="1"><span class="sector-k">S2</span><span class="sector-t num" id="sectorTime1">—</span><span class="sector-d num" id="sectorDelta1"></span></div>
+          <div class="sector-cell" data-sector="2"><span class="sector-k">S3</span><span class="sector-t num" id="sectorTime2">—</span><span class="sector-d num" id="sectorDelta2"></span></div>
+        </div>
+      </div>
+      <div id="topcenter">
+        <div id="timerLabel" class="timer num">0:00.00</div>
+        <div id="deltaLabel" class="delta none">--.--</div>
+        <div id="brakeWarn" data-i18n="brake">BRAKE!</div>
+        <div id="sectorLabel"></div>
+      </div>
+      <div id="pbpill" class="pill">PB —</div>
     </div>
-    <div id="pbpill" class="pill">PB —</div>
   </div>
 
   <div id="hint" data-i18n="hint">HOLD = accelerate · RELEASE = brake</div>
-
-  <!-- Phone/PC controls: language bottom-left, instant restart bottom-right.
-       Both sit above overlays (z-index) but never block the hold-to-drive area. -->
-  <select id="langSelect" data-i18n-aria="language" aria-label="Language"></select>
-  <button id="soundBtn" aria-label="Sound on" title="Sound on">🔊</button>
-  <button id="restartBtn" data-i18n-aria="restartAria" data-i18n-title="restartTitle" aria-label="Restart (R)" title="Restart (R) — instant retry">↺</button>
-
   <div id="progressWrap">
     <div id="progressTrack"></div>
     <div id="progressGhost"></div>
     <div id="progressPlayer"></div>
   </div>
 
-  <!-- Start overlay -->
-  <div id="readyOverlay" class="overlay">
-    <div class="panel">
-      <h1>NEON<span>LAP</span></h1>
-      <p id="dayLabel" class="sub daylabel">DAY —</p>
-      <p id="readyInfo" class="sub" data-i18n="loadingTrack">loading track…</p>
-      <p class="sub dim reset-countdown" data-reset-countdown></p>
-      <p class="howto"><span data-i18n="howto1">Hold anywhere to accelerate.</span><br><span data-i18n="howto2">Release to brake before corners.</span></p>
-      <p id="pbInfo" class="pbinfo"></p>
-      <div class="accountbar">
-        <span id="accountState" class="sub" role="status" aria-live="polite" data-i18n="guestState">Guest — local only · not on leaderboard</span>
-        <button id="signInBtn" class="ghostbtn providerbtn" data-i18n="signInGoogle">Sign in with Google</button>
-        <button id="discordSignInBtn" class="ghostbtn providerbtn discord" data-i18n="signInDiscord">Sign in with Discord</button>
-        <button id="signOutBtn" class="ghostbtn" data-i18n="signOut" style="display:none">Sign out</button>
-      </div>
-      <p id="readySubmitStatus" class="sub submit-status" role="status" aria-live="polite" data-submit-status></p>
-      <div class="ghosttoggle" role="group" aria-label="Ghost">
-        <button class="ghostbtn" data-source="pb" data-i18n="ghostPb">PB ghost</button>
-        <button class="ghostbtn" data-source="last" data-i18n="ghostLast">Last run</button>
-        <button class="ghostbtn" data-source="off" data-i18n="ghostOff">No ghost</button>
-        <button class="ghostbtn" data-source="chase" data-i18n="ghostChase">Chase +0.3s</button>
-      </div>
-      <div class="daynavrow">
-        <button id="prevDay" class="ghostbtn" data-i18n-aria="prevDay" aria-label="previous day">‹ <span data-i18n="yesterdayBtn">Yesterday</span></button>
-        <button id="nextDay" class="ghostbtn" data-i18n-aria="nextDay" aria-label="next day"><span data-i18n="todayBtn">Today</span> ›</button>
-      </div>
-      <button id="garageBtn" class="garagebtn">🚗 <span data-i18n="garage">Garage</span> · <span id="garageCarName">Arrow</span> · 🪙 <span id="coinBalance">0</span></button>
-      <div class="btnrow startnavrow">
-        <button id="testTracksBtn" class="ghostbtn" data-i18n="testTracks">🧪 Test tracks</button>
-        <button id="leaderboardBtn" class="ghostbtn lbbtn" data-i18n="leaderboard" data-i18n-aria="leaderboardAria" aria-label="Leaderboard">Leaderboard</button>
-      </div>
-      <div id="missions"></div>
-      <div class="legalrow">
-        <a href="legal/privacy.html" data-i18n="privacyLink">Privacy</a>
-        <span class="legalsep" aria-hidden="true">·</span>
-        <a href="legal/terms.html" data-i18n="termsLink">Terms</a>
-      </div>
-      <div class="pulse" data-i18n="holdToStart">HOLD TO START</div>
-      <p id="escHint" class="sub dim" style="display:none" data-i18n="escSettings">Esc — settings</p>
-    </div>
+  <div id="raceLoading" class="race-loading" role="status" aria-live="polite" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span data-i18n="loadingTrack">loading track…</span>
   </div>
 
-  <!-- Garage / store overlay -->
-  <div id="storeOverlay" class="overlay hidden">
-    <div class="panel storepanel">
-      <div id="storeTitle" data-i18n="storeTitle">GARAGE</div>
-      <p class="sub"><span data-i18n="storeCoins">Coins</span>: 🪙 <span id="storeCoins">0</span></p>
-      <div id="carGrid"></div>
-      <div class="btnrow">
-        <button id="storeClose" class="btn primary" data-i18n="close">Close</button>
+  <!-- Pause overlay (immediate freeze) -->
+  <div id="pauseOverlay" class="overlay pause-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="pauseKicker">
+    <div class="pause-panel">
+      <div id="pauseKicker" class="pause-kicker" data-i18n="pausedKicker">RACE PAUSED</div>
+      <div id="pauseTime" class="pause-time num">0:00.00</div>
+      <div id="pauseTrack" class="pause-track">—</div>
+      <button id="pauseResumeBtn" type="button" class="btn primary big block" data-i18n="resume">Resume</button>
+      <div class="pause-grid">
+        <button id="pauseRestartBtn" type="button" class="btn" data-i18n="restart">Restart</button>
+        <button id="pauseDetailsBtn" type="button" class="btn" data-i18n="raceDetails">Race Details</button>
+        <button id="pauseSettingsBtn" type="button" class="btn" data-i18n="settings">Settings</button>
+        <button id="pauseExitBtn" type="button" class="btn danger" data-i18n="exitToTracks">Exit</button>
       </div>
-    </div>
-  </div>
-
-  <!-- Auto-ontwerper (community-cars: puur cosmetisch, zelfde physics voor iedereen) -->
-  <div id="designOverlay" class="overlay hidden">
-    <div class="panel storepanel">
-      <div id="designTitle" data-i18n="designerTitle">Design your car</div>
-      <p class="sub" data-i18n="designFair">Cosmetic only — every car drives, brakes and collides exactly the same.</p>
-      <div class="settingrow"><span data-i18n="designName">Name</span><input id="designName" class="designinput" maxlength="16" type="text"></div>
-      <div class="settingrow"><span data-i18n="designBody">Body</span><input id="designColor" type="color" value="#ff5da2"></div>
-      <div class="settingrow"><span data-i18n="designGlow">Glow</span><input id="designGlow" type="color" value="#ff2e88"></div>
-      <div class="designlabel" data-i18n="designTemplate">Template</div>
-      <div id="designTemplates" class="designtemplates"></div>
-      <div class="designlabel" data-i18n="designDraw">Tap the canvas to draw your own shape</div>
-      <canvas id="designCanvas" width="280" height="150"></canvas>
-      <div class="btnrow">
-        <button id="designUndo" class="btn" data-i18n="designUndo">Undo</button>
-        <button id="designClear" class="btn" data-i18n="designClear">Clear</button>
+      <div id="raceDetailsPanel" class="pause-subpanel hidden"></div>
+      <div id="pauseSettingsPanel" class="pause-subpanel hidden">
+        <label class="setting-row">
+          <span data-i18n="language">Language</span>
+          <select id="pauseLangSelect" class="select" data-i18n-aria="language" aria-label="Language"></select>
+        </label>
+        <div class="setting-row">
+          <span data-i18n="sound">Sound</span>
+          <button id="pauseSoundBtn" type="button" class="toggle-btn" aria-label="Sound on" title="Sound on">🔊</button>
+        </div>
       </div>
-      <div class="designlabel" data-i18n="designPreview">Preview</div>
-      <canvas id="designPreview" width="280" height="150"></canvas>
-      <div id="designMsg" class="sub"></div>
-      <div class="btnrow">
-        <button id="designSave" class="btn primary" data-i18n="designSave">Save car</button>
-        <button id="designCopy" class="btn" data-i18n="designCopy">Copy share code</button>
-        <button id="designClose" class="btn" data-i18n="close">Close</button>
-      </div>
-      <div class="designlabel" data-i18n="designImport">Import a shared design</div>
-      <textarea id="designImportText" class="designinput" rows="3"></textarea>
-      <div class="btnrow">
-        <button id="designImportBtn" class="btn" data-i18n="designImportBtn">Import</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Instellingen (alleen zichtbaar op pc via Esc; op mobiel blijven de knoppen linksonder) -->
-  <div id="settingsOverlay" class="overlay hidden">
-    <div class="panel">
-      <div id="settingsTitle" data-i18n="settings">Settings</div>
-      <div class="settingrow"><span data-i18n="language">Language</span><span id="settingsLangSlot"></span></div>
-      <div class="settingrow"><span data-i18n="volume">Volume</span><span id="settingsSoundSlot"></span></div>
-      <div class="legalrow settingslegal">
-        <a href="legal/privacy.html" data-i18n="privacyLink">Privacy</a>
-        <span class="legalsep" aria-hidden="true">·</span>
-        <a href="legal/terms.html" data-i18n="termsLink">Terms</a>
-      </div>
-      <div class="btnrow">
-        <button id="settingsClose" class="btn primary" data-i18n="close">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Track-testpaneel: elke library-track direct proberen (nieuwe tracks testen) -->
-  <div id="testOverlay" class="overlay hidden">
-    <div class="panel storepanel">
-      <div id="testTitle" data-i18n="testTracks">Test tracks</div>
-      <p class="sub" data-i18n="testTracksSub">Tap a track to race it right away. Flat = longest flat-out stretch.</p>
-      <div id="testList"></div>
-      <div class="btnrow">
-        <button id="testClose" class="btn primary" data-i18n="close">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Finish overlay -->
-  <div id="finishOverlay" class="overlay hidden">
-    <div class="panel">
-      <div id="finishTitle" data-i18n="finish">FINISH</div>
-      <div id="finishTime">0:00.00</div>
-      <div id="finishDelta"></div>
-      <div id="finishStats" class="sub"></div>
-      <div id="finishMissions"></div>
-      <p id="submitStatus" class="sub submit-status" role="status" aria-live="polite" data-submit-status></p>
-      <p class="sub dim reset-countdown" data-reset-countdown></p>
-      <div id="finishHint" class="sub dim" data-i18n="tapAnywhereRetry">Tap anywhere (or press R) to retry instantly</div>
-      <div class="btnrow">
-        <button id="againBtn" class="btn primary" data-i18n="again">Retry</button>
-        <button id="nextBtn" class="btn" data-i18n="nextDayBtn">Next day</button>
-        <button id="shareBtn" class="btn" data-i18n="share">Share</button>
-        <button id="finishSignInBtn" class="btn" data-i18n="signInGoogle" style="display:none">Sign in with Google</button>
-        <button id="finishDiscordSignInBtn" class="btn discord" data-i18n="signInDiscord" style="display:none">Sign in with Discord</button>
-        <button id="clipBtn" class="btn" style="display:none" data-i18n="clip">Clip</button>
-      </div>
-      <div class="btnrow finishnavrow">
-        <button id="finishLeaderboardBtn" class="btn lbbtn" data-i18n="leaderboard" data-i18n-aria="leaderboardAria" aria-label="Leaderboard">Leaderboard</button>
-      </div>
-      <button id="finishGarageBtn" class="garagebtn">🚗 <span data-i18n="garage">Garage</span> · 🪙 <span id="finishCoinBalance">0</span></button>
     </div>
   </div>
 
   <div id="errorOverlay" class="overlay hidden">
-    <div class="panel"><p id="errorText">Could not load the track.</p></div>
+    <div class="panel">
+      <p id="errorText">Could not load the track.</p>
+      <a class="btn primary block" href="/play" data-route="/play" data-i18n="backToTracks">Back to tracks</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     GLOBAL MODALS (car designer)
+     ============================================================ -->
+<div id="designOverlay" class="overlay modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="panel storepanel">
+    <div id="designTitle" class="panel-title" data-i18n="designerTitle">Design your car</div>
+    <p class="sub" data-i18n="designFair">Cosmetic only — every car drives, brakes and collides exactly the same.</p>
+    <div class="setting-row"><span data-i18n="designName">Name</span><input id="designName" class="designinput" maxlength="16" type="text"></div>
+    <div class="setting-row"><span data-i18n="designBody">Body</span><input id="designColor" type="color" value="#ff5da2"></div>
+    <div class="setting-row"><span data-i18n="designGlow">Glow</span><input id="designGlow" type="color" value="#ff2e88"></div>
+    <div class="designlabel" data-i18n="designTemplate">Template</div>
+    <div id="designTemplates" class="designtemplates"></div>
+    <div class="designlabel" data-i18n="designDraw">Tap the canvas to draw your own shape</div>
+    <canvas id="designCanvas" width="280" height="150"></canvas>
+    <div class="btn-row">
+      <button id="designUndo" type="button" class="btn small" data-i18n="designUndo">Undo</button>
+      <button id="designClear" type="button" class="btn small" data-i18n="designClear">Clear</button>
+    </div>
+    <div class="designlabel" data-i18n="designPreview">Preview</div>
+    <canvas id="designPreview" width="280" height="150"></canvas>
+    <div id="designMsg" class="sub"></div>
+    <div class="btn-row">
+      <button id="designSave" type="button" class="btn primary small" data-i18n="designSave">Save car</button>
+      <button id="designCopy" type="button" class="btn small" data-i18n="designCopy">Copy share code</button>
+      <button id="designClose" type="button" class="btn small" data-i18n="close">Close</button>
+    </div>
+    <div class="designlabel" data-i18n="designImport">Import a shared design</div>
+    <textarea id="designImportText" class="designinput" rows="3"></textarea>
+    <div class="btn-row">
+      <button id="designImportBtn" type="button" class="btn small" data-i18n="designImportBtn">Import</button>
+    </div>
   </div>
 </div>
 
-<script src="sim.js"></script>
-<script src="i18n.js"></script>
-<script src="api.js"></script>
-<!-- Gedeelde UTC-kalender: zelfde datum->track-mapping als de Worker. -->
-<script src="track-calendar.js"></script>
-<script src="ghost-link.js"></script>
-<script src="share-card.js"></script>
-<!-- clip.js bewust niet geladen: Clip-knop verborgen tot de recorder betrouwbaar werkt -->
-<script src="car-design.js"></script>
-<!-- Scorebord-module (apart bestand van een andere agent): vóór game.js zodat
-     window.NeonLeaderboard beschikbaar is zodra game.js zijn handlers opzet. -->
-<script src="leaderboard.js"></script>
-<script src="game.js"></script>
+<script src="/sim.js"></script>
+<script src="/i18n.js"></script>
+<script src="/api.js"></script>
+<script src="/track-calendar.js"></script>
+<script src="/ghost-link.js"></script>
+<script src="/share-card.js"></script>
+<script src="/car-design.js"></script>
+<script src="/leaderboard.js"></script>
+<script src="/game.js?v=28"></script>
+<script src="/app.js?v=28"></script>
 </body>
 </html>

@@ -26,8 +26,8 @@ Worker (Google sign-in, server-provided tracks and server-verified run times).
 
 ```powershell
 cd web
-python -m http.server 8777
-# open http://localhost:8777/
+python -m http.server 8787
+# open http://localhost:8787/
 ```
 
 Open with `file://` won't work: tracks are loaded with `fetch` and the service
@@ -42,7 +42,7 @@ deployed site talks to the live Worker, which is why it has working sign-in and
 server tracks. To make a local page behave like production, open:
 
 ```
-http://localhost:8777/?api=prod
+http://localhost:8787/?api=prod
 ```
 
 That switches sign-in, daily track and run upload to the deployed Worker. The
@@ -68,7 +68,7 @@ node scripts/seed_tracks.js --apply=local
 npm run dev            # API at http://127.0.0.1:8787
 ```
 
-The web page served from `localhost:8777` automatically points at
+The web page served from `localhost:8787` automatically points at
 `http://127.0.0.1:8787`. If the Worker is down, the client ignores API errors
 and falls back to the bundled `web/tracks/` data. For local sign-in, put
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.dev.vars` (git-ignored)

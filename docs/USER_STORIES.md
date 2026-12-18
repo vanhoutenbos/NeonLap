@@ -1,7 +1,7 @@
 # Neon Lap — Agile MVP Backlog & User Stories
 
 *Document status:* Working backlog  
-*Last updated:* 18 December 2026  
+*Last updated:* 19 December 2026 
 *Method:* Agile user stories with acceptance criteria and priority guidance.
 
 > **Canonical backlog:** This is the current MVP backlog and replaces the earlier social-layer story list (`US-01`–`US-12`), which is archived at [`archive/USER_STORIES_SOCIAL.md`](archive/USER_STORIES_SOCIAL.md). Product direction lives in [`PRODUCT_VISION.md`](PRODUCT_VISION.md).
@@ -298,6 +298,20 @@ Acceptance criteria:
 - Currency and owned cosmetics are stored server-side.
 - Conflicts are handled deterministically.
 - Client-side values cannot directly grant paid or earned entitlements.
+## USR-006 — See my daily play streak
+
+*Priority:* P2
+
+As a returning player, I want to see my play streak (how many consecutive days I completed a lap), so that I feel motivated to come back daily.
+
+Acceptance criteria:
+- A ""streak"" counts consecutive daily challenge days where the player completed at least one valid run (finish counts; a started/abandoned run does not).
+- The streak uses the same daily reset boundary as the daily challenge (10:00 UTC) to avoid timezone confusion.
+- The current streak is visible in the profile and/or track menu (e.g. ""🔥 4-day streak"").
+- The UI clearly shows when the streak is at risk / resets (e.g. ""play today to keep your streak"") without being shaming.
+- Streak progress is stored locally for anonymous players and can be synced/merged when an account is linked (conflict handling defined).
+- Missing a day resets the streak to 0; the next completed daily lap starts a new streak at 1.
+- The streak is informational/retention-only (no pay-to-win advantage, no purchasable streak saves in MVP).
 
 ---
 

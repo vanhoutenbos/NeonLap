@@ -34,14 +34,16 @@
 
   // Dev override: a localhost page can opt into the deployed Worker with
   // ?api=prod so sign-in, server tracks and ranked runs behave like production.
-  // Only fixed keywords are accepted here; arbitrary hosts are not trusted with
-  // the session token (use NeonApi.setBase(url) or window.NEONLAP_API_BASE for
-  // custom endpoints).
+  // Only fixed keywords and explicit localhost URLs are accepted here; arbitrary
+  // hosts are not trusted with the session token.
   function queryBase() {
     try {
       var q = new global.URL(global.location.href).searchParams.get("api");
+      if (!q) return null;
       if (q === "prod" || q === "remote" || q === "live") return PROD_BASE;
       if (q === "local" || q === "dev") return DEV_BASE;
+      // Allow explicit localhost API base for local dev (e.g. ?api=http://127.0.0.1:8788)
+      if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(q)) return q.replace(/\/+$/, "");
     } catch (e) {}
     return null;
   }

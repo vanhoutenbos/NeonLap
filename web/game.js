@@ -17,6 +17,7 @@
 
   var el = {
     dayLabel: document.getElementById("dayLabel"),
+    raceVariantLabel: document.getElementById("raceVariantLabel"),
     pbPill: document.getElementById("pbpill"),
     delta: document.getElementById("deltaLabel"),
     timer: document.getElementById("timerLabel"),
@@ -24,48 +25,31 @@
     hint: document.getElementById("hint"),
     progPlayer: document.getElementById("progressPlayer"),
     progGhost: document.getElementById("progressGhost"),
-    ready: document.getElementById("readyOverlay"),
-    readyInfo: document.getElementById("readyInfo"),
-    pbInfo: document.getElementById("pbInfo"),
-    finish: document.getElementById("finishOverlay"),
-    finishTime: document.getElementById("finishTime"),
-    finishDelta: document.getElementById("finishDelta"),
-    finishStats: document.getElementById("finishStats"),
     missions: document.getElementById("missions"),
-    finishMissions: document.getElementById("finishMissions"),
     langSelect: document.getElementById("langSelect"),
+    pauseLangSelect: document.getElementById("pauseLangSelect"),
     soundBtn: document.getElementById("soundBtn"),
+    pauseSoundBtn: document.getElementById("pauseSoundBtn"),
     sectorLabel: document.getElementById("sectorLabel"),
-    restartBtn: document.getElementById("restartBtn"),
+    sectorCells: Array.prototype.slice.call(document.querySelectorAll("#sectorStrip .sector-cell")),
+    sectorTimes: [document.getElementById("sectorTime0"), document.getElementById("sectorTime1"), document.getElementById("sectorTime2")],
+    sectorDeltas: [document.getElementById("sectorDelta0"), document.getElementById("sectorDelta1"), document.getElementById("sectorDelta2")],
+    pauseBtn: document.getElementById("pauseBtn"),
+    pauseTime: document.getElementById("pauseTime"),
+    pauseTrack: document.getElementById("pauseTrack"),
     error: document.getElementById("errorOverlay"),
     errorText: document.getElementById("errorText"),
     accountState: document.getElementById("accountState"),
     signInBtn: document.getElementById("signInBtn"),
     discordSignInBtn: document.getElementById("discordSignInBtn"),
     signOutBtn: document.getElementById("signOutBtn"),
-    submitStatus: document.getElementById("submitStatus"),
     finishSignInBtn: document.getElementById("finishSignInBtn"),
     finishDiscordSignInBtn: document.getElementById("finishDiscordSignInBtn"),
-    leaderboardBtn: document.getElementById("leaderboardBtn"),
-    finishLeaderboardBtn: document.getElementById("finishLeaderboardBtn"),
-    garageBtn: document.getElementById("garageBtn"),
     garageCarName: document.getElementById("garageCarName"),
     coinBalance: document.getElementById("coinBalance"),
-    finishGarageBtn: document.getElementById("finishGarageBtn"),
-    finishCoinBalance: document.getElementById("finishCoinBalance"),
-    store: document.getElementById("storeOverlay"),
     storeCoins: document.getElementById("storeCoins"),
     carGrid: document.getElementById("carGrid"),
-    storeClose: document.getElementById("storeClose"),
-    settings: document.getElementById("settingsOverlay"),
-    settingsClose: document.getElementById("settingsClose"),
-    settingsLangSlot: document.getElementById("settingsLangSlot"),
-    settingsSoundSlot: document.getElementById("settingsSoundSlot"),
-    escHint: document.getElementById("escHint"),
-    testBtn: document.getElementById("testTracksBtn"),
-    testOverlay: document.getElementById("testOverlay"),
-    testList: document.getElementById("testList"),
-    testClose: document.getElementById("testClose")
+    testList: document.getElementById("testList")
   };
 
   var I18n = window.NeonI18n || null;
@@ -80,10 +64,11 @@
   var minNavIdx = 0;   // navigeren mag alleen tussen gisteren en vandaag
   var currentTrackId = null; // id van de geladen track (n1..n6 / w1..w3)
   var currentDateStr = null; // datum die de geladen track vertegenwoordigt
-  var testOpen = false;      // track-testpaneel open: tikken mag geen run starten
   var trackData = null, model = null, accent = "#00ffcc";
   var player = null, ghost = null, ghostAt = null, best = null;
-  var mode = "loading";       // loading | ready | racing | finished
+  var mode = "idle";          // idle | loading | ready | racing | finished
+  var raceActive = false;      // race route visible: inputs only count then
+  var paused = false;          // pause overlay open: sim frozen
   var pressed = false, lastRecordedPressed = false;
   var launched = false;         // timer/sim lopen pas vanaf de eerste gas-input (eerste beweging)
   var activePointerId = null;   // alleen de eerste vinger dicteert gas/rem
@@ -115,7 +100,8 @@
   var clipBlob = null;          // opgenomen run-clip (WebM) van de laatste finish
   var ghostCarId = "arrow";     // wagen waarmee de ghost rijdt (uit PB/last/link)
   var ghostLinkCarId = null;    // wagen uit een ?ghost=-link (&car=)
-  var storeOpen = false;        // garage open: input mag geen run starten
+  var storeOpen = false;        // garage view visible
+  var testOpen = false;
   var SECTOR_FRACS = [0.25, 0.5, 0.75];
   var sectorGhostTimes = null, sectorPlayerTimes = [null, null, null], sectorHideTimer = null;
   var audioCtx = null;
@@ -478,15 +464,15 @@
     MISSIONS.forEach(function (m) {
       if (m.onlyWithBest && !best) return;
       var done = m.done(stats);
+      var prog = m.prog(stats);
       html += '<div class="mission' + (done ? " done" : "") + '"><span class="mState">' + (done ? "✓" : "○") +
-              "</span> " + t("mission." + m.id) +
-              (m.prog(stats) ? ' <span class="mProg">' + m.prog(stats) + "</span>" : "") + "</div>";
+              '</span><span class="mText">' + t("mission." + m.id) + "</span>" +
+              (prog ? ' <span class="mProg">' + prog + "</span>" : "") + "</div>";
     });
     elm.innerHTML = html;
   }
   function renderMissions() {
     renderMissionsInto(el.missions);
-    renderMissionsInto(el.finishMissions); // ook op het finishscherm tonen
   }
 
   function pbInfoText() {
@@ -508,19 +494,160 @@
     return base;
   }
   function renderGhostToggle() {
-    document.querySelectorAll(".ghostbtn").forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-source") === ghostSource);
+    document.querySelectorAll(".ghost-opt, .ghostbtn").forEach(function (b) {
+      var src = b.getAttribute("data-source") || b.getAttribute("data-ghost");
+      var on = src === ghostSource || (ghostSource === "chase" && src === "pb");
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
+  function drawTrackPreview(canvas, model, color) {
+    if (!canvas || !model || !model.samples || !model.samples.length) return;
+    var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    var rect = canvas.getBoundingClientRect();
+    var cssW = rect.width || canvas.clientWidth || 0;
+    var cssH = rect.height || canvas.clientHeight || 0;
+    if (cssW < 40 || cssH < 40) return; // not laid out / hidden
+    var w = Math.floor(cssW * dpr);
+    var h = Math.floor(cssH * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+
+    var pts = model.samples;
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (var i = 0; i < pts.length; i++) {
+      var px = pts[i][0], py = pts[i][1];
+      if (px < minX) minX = px; if (px > maxX) maxX = px;
+      if (py < minY) minY = py; if (py > maxY) maxY = py;
+    }
+    var pad = 28 * dpr;
+    var spanX = Math.max(1, maxX - minX);
+    var spanY = Math.max(1, maxY - minY);
+    var scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+    var ox = (w - spanX * scale) / 2 - minX * scale;
+    var oy = (h - spanY * scale) / 2 - minY * scale;
+
+    function X(x) { return ox + x * scale; }
+    function Y(y) { return oy + y * scale; }
+
+    // subtle grid
+    ctx.save();
+    ctx.strokeStyle = "rgba(120,160,255,0.06)";
+    ctx.lineWidth = 1;
+    var grid = 48 * dpr;
+    for (var gx = 0; gx < w; gx += grid) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (var gy = 0; gy < h; gy += grid) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+    ctx.restore();
+
+    // outer glow
+    ctx.save();
+    ctx.beginPath();
+    for (var j = 0; j < pts.length; j++) {
+      var x = X(pts[j][0]), y = Y(pts[j][1]);
+      if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = color || "#00ffd0";
+    ctx.globalAlpha = 0.18;
+    ctx.lineWidth = 10 * dpr;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+    // main line
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2.5 * dpr;
+    ctx.shadowColor = color || "#00ffd0";
+    ctx.shadowBlur = 14 * dpr;
+    ctx.stroke();
+    ctx.restore();
+
+    // start/finish marker
+    var s0 = pts[0], s1 = pts[Math.min(6, pts.length - 1)] || pts[0];
+    var sx0 = X(s0[0]), sy0 = Y(s0[1]);
+    var dx = X(s1[0]) - sx0, dy = Y(s1[1]) - sy0;
+    var dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    var nx = -dy, ny = dx;
+    ctx.save();
+    ctx.strokeStyle = "#ffffff";
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(sx0 - nx * 10 * dpr, sy0 - ny * 10 * dpr);
+    ctx.lineTo(sx0 + nx * 10 * dpr, sy0 + ny * 10 * dpr);
+    ctx.stroke();
+    ctx.fillStyle = color || "#00ffd0";
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(sx0, sy0, 3.5 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // label
+    ctx.save();
+    ctx.fillStyle = "rgba(234,246,255,0.75)";
+    ctx.font = (11 * dpr) + "px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("TODAY'S TRACK", 14 * dpr, h - 14 * dpr);
+    ctx.restore();
+  }
+
+  function refreshLandingPreview() {
+    if (!model) return;
+    drawTrackPreview(document.getElementById("landingTrackCanvas"), model, accent);
+    drawTrackPreview(document.getElementById("trackPreview"), model, accent);
+    var lt = document.getElementById("landingTodayText");
+    if (lt && trackData) {
+      var name = (currentTrackId || "").toUpperCase();
+      var feel = trackData.feel_label || "";
+      var km = model && model.length ? (model.length / 1000).toFixed(1) + " km" : "";
+      lt.textContent = [name, feel, km].filter(Boolean).join(" · ");
+    }
+  }
+
   function refreshRunHeader() {
-    el.pbInfo.textContent = pbInfoText();
-    el.pbPill.textContent = best ? t("pbTime", { time: fmtTime(best.timeMs / 1000) }) : t("pbNone");
+    if (el.pbPill) el.pbPill.textContent = best ? t("pbTime", { time: fmtTime(best.timeMs / 1000) }) : t("pbNone");
     renderMissions();
+    var ts = trackState();
+    dispatch("neonlap:trackstate", ts);
+    // Keep daily card in sync (routed UI)
+    if (ts) {
+      var dTitle = document.getElementById("dailyTrackTitle");
+      var dTheme = document.getElementById("dailyTheme");
+      var dDist = document.getElementById("dailyDistance");
+      var dPb = document.getElementById("dailyPb");
+      if (dTitle) dTitle.textContent = ts.trackId ? String(ts.trackId).toUpperCase() : "—";
+      if (dTheme) dTheme.textContent = ts.feel ? String(ts.feel) : "—";
+      if (dDist) dDist.textContent = ts.lengthKm ? ts.lengthKm.toFixed(1) + " km" : "—";
+      if (dPb) dPb.textContent = ts.bestMs ? fmtTime(ts.bestMs / 1000) : "—";
+    }
+    refreshLandingPreview();
+  }
+  function dispatch(name, detail) {
+    try { window.dispatchEvent(new CustomEvent(name, { detail: detail || null })); } catch (e) {}
+  }
+  function trackState() {
+    if (!trackData) return null;
+    return {
+      trackId: currentTrackId, day: currentDateStr, variant: variant, seed: trackData.seed,
+      feel: trackData.feel_label, accent: accent, lengthM: model ? Math.round(model.length) : 0,
+      lengthKm: model ? model.length / 1000 : 0, bestMs: best ? best.timeMs : null,
+      lastMs: lastRun ? lastRun.timeMs : null, today: isTodaysRace(), source: trackSource,
+      attempts: stats ? stats.attempts : 0, finishes: stats ? stats.finishes : 0,
+      ghostSource: ghostSource, isPractice: !isTodaysRace()
+    };
   }
 
   // ---------- sessie / account: guest-first, geen sign-up wall ----------
   function isSignedIn() { return !!(Api && Api.getSession()); }
   function isOnline() { return navigator.onLine !== false; }
+  function setProviderBtn(btn) {
+    if (!btn) return;
+    var signedIn = isSignedIn();
+    btn.style.display = signedIn ? "none" : "";
+    btn.disabled = !Api;
+  }
   function renderAccount() {
     var signedIn = isSignedIn();
     var hasApi = !!Api;
@@ -528,20 +655,12 @@
       if (signedIn) {
         var name = sessionUser && (sessionUser.display_name || sessionUser.name);
         if (name) el.accountState.textContent = t("signedInAs", { name: name });
-        else if (offlineProfile || !isOnline()) el.accountState.textContent = t("signedInOffline");
-        else el.accountState.textContent = t("signedInChecking");
+        else el.accountState.textContent = t("signedInOffline");
       } else {
-        // Gast-tekst verschilt offline: duidelijk dat runs lokaal bewaard blijven.
-        el.accountState.textContent = isOnline() ? t("guestState") : t("guestOfflineState");
+        el.accountState.textContent = t("guestState");
       }
     }
-    // Beide providers (Google + Discord) samen tonen/verbergen; zonder API geen
-    // dode knoppen — de tekst uitlegt dat het lokaal blijft.
-    function setProviderBtn(btn) {
-      if (!btn) return;
-      btn.style.display = (hasApi && !signedIn) ? "" : "none";
-      btn.disabled = !hasApi;
-    }
+    // Both providers shown/hidden based on API availability.
     setProviderBtn(el.signInBtn);
     setProviderBtn(el.discordSignInBtn);
     // Finish-scherm: zelfde sign-in, maar dan voor de run die net klaar is.
@@ -608,19 +727,7 @@
       startSignIn(fromFinish, provider);
     });
   }
-  wireSignIn(el.signInBtn, false, "google");
-  wireSignIn(el.discordSignInBtn, false, "discord");
-  wireSignIn(el.finishSignInBtn, true, "google");
-  wireSignIn(el.finishDiscordSignInBtn, true, "discord");
-  if (el.signOutBtn) el.signOutBtn.addEventListener("click", function (ev) {
-    ev.currentTarget.blur();
-    if (!Api) return;
-    var pending = Api.logout(); // reads the token synchronously before we clear it
-    Api.clearSession();
-    sessionUser = null; offlineProfile = false;
-    renderAccount();
-    pending.catch(function () {});
-  });
+  // signIn button wiring removed — app.js handles sign-in via URL and account state.
 
   // ---------- online/offline: account- en submitstatus bijwerken ----------
   // Bij terugkomen online: profiel opnieuw ophalen en een mislukte
@@ -679,22 +786,8 @@
     if (lb && typeof lb.close === "function") { try { lb.close(); } catch (e) {} }
   }
   function renderLeaderboardAvailability() {
-    var ok = !!leaderboardModule();
-    [el.leaderboardBtn, el.finishLeaderboardBtn].forEach(function (btn) {
-      if (!btn) return;
-      btn.disabled = !ok;
-      btn.title = ok ? t("leaderboard") : t("leaderboardUnavailable");
-    });
+    // Leaderboard is now a routed screen (app.js); no in-game buttons.
   }
-  function wireLeaderboardBtn(btn) {
-    if (!btn) return;
-    btn.addEventListener("click", function (ev) {
-      ev.currentTarget.blur();
-      if (!openLeaderboard() && ev.currentTarget) ev.currentTarget.title = t("leaderboardUnavailable");
-    });
-  }
-  wireLeaderboardBtn(el.leaderboardBtn);
-  wireLeaderboardBtn(el.finishLeaderboardBtn);
   // Nog een keer na load: de scorebord-module kan later (of later in de
   // laadvolgorde) beschikbaar zijn dan game.js.
   window.addEventListener("load", renderLeaderboardAvailability);
@@ -706,10 +799,7 @@
     return (h > 0 ? h + ":" : "") + (h > 0 && m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
   function updateCountdowns() {
-    var now = new Date();
-    var nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-    var text = t("resetCountdown", { time: fmtCountdown(nextUtc - now.getTime()) });
-    document.querySelectorAll("[data-reset-countdown]").forEach(function (node) { node.textContent = text; });
+    // Countdown rendered by app.js via neonlap:tick event.
   }
   updateCountdowns();
   setInterval(updateCountdowns, 1000);
@@ -735,15 +825,14 @@
   }
   function renderSubmitStatus() {
     var text = submitStatusText();
-    document.querySelectorAll("[data-submit-status]").forEach(function (node) {
-      node.textContent = text;
-      var cls = "sub submit-status";
-      if (submitState) {
-        cls += " " + submitState.key;
-        if (submitState.detail) cls += " " + submitState.detail;
-      }
-      node.className = cls;
-    });
+    var elStatus = document.getElementById("resultsStatus");
+    if (elStatus) {
+      elStatus.textContent = text;
+      elStatus.className = "submit-status" + (submitState ? " " + submitState.key + (submitState.detail ? " " + submitState.detail : "") : "");
+    }
+    // Keep legacy in-game status in sync if present.
+    var legacy = document.getElementById("submitStatus");
+    if (legacy) legacy.textContent = text;
   }
   function dayLabelText(feel) {
     var f = t("feel." + feel);
@@ -791,13 +880,19 @@
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   }
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", function () { resize(); refreshLandingPreview(); });
+  window.addEventListener("popstate", function () { setTimeout(refreshLandingPreview, 60); });
+  window.addEventListener("neonlap:route", function (ev) {
+    setTimeout(refreshLandingPreview, 60);
+    var r = ev && ev.detail && ev.detail.route;
+    if (r === "/play/garage") { try { renderStore(); } catch (e) {} }
+  });
   resize();
 
   // ---------- track laden ----------
   function showError(msg) {
-    el.errorText.textContent = msg;
-    el.error.classList.remove("hidden");
+    if (el.errorText) el.errorText.textContent = msg || t("errorTrack", { error: "unknown" });
+    if (el.error) el.error.classList.remove("hidden");
     mode = "error";
   }
 
@@ -815,6 +910,7 @@
     };
   }
   function applyTrackData(data, dev, remote) {
+    if (el.error) el.error.classList.add("hidden");
     devGhostRun = dev;
     trackData = data;
     trackSource = remote ? "server" : "local";
@@ -849,14 +945,14 @@
       } catch (e) { ghostLinkRun = null; }
     }
     resetRun();
-    el.dayLabel.textContent = dayLabelText(data.feel_label);
+    if (el.dayLabel) el.dayLabel.textContent = dayLabelText(data.feel_label);
     var nextBtnEl = document.getElementById("nextBtn");
     if (nextBtnEl) nextBtnEl.style.display = dayIdx >= todayIdx ? "none" : "";
-    el.readyInfo.textContent = trackInfoText();
+    if (el.readyInfo) el.readyInfo.textContent = trackInfoText();
     refreshRunHeader();
     updateCountdowns();
-    el.ready.classList.remove("hidden");
-    el.finish.classList.add("hidden");
+    if (el.ready) el.ready.classList.remove("hidden");
+    if (el.finish) el.finish.classList.add("hidden");
     mode = "ready";
   }
   function loadTrackById(trackId, dateStr, remoteTrack) {
@@ -900,7 +996,7 @@
     stats = loadStats();
     halfChecked = false; wasAheadHalf = false; lastFinish = null;
     activePointerId = null; disarmRestart();
-    if (el.restartBtn) el.restartBtn.style.display = "none";
+    // restartBtn display removed — app.js handles UI state.
     setDayNavLocked(false);
     lastRun = loadLast();
     ghost = null; ghostAt = null; ghostLabelText = "PB";
@@ -943,6 +1039,11 @@
     // Ook <a> (privacy/terms-links): klikken mag geen run starten.
     return !!(ev.target && ev.target.closest && ev.target.closest("button, select, a"));
   }
+  function isRaceRoute() {
+    var p = location.pathname || "/";
+    if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+    return p === "/play/race";
+  }
   function setPressed(v) { pressed = v; }
   function setDayNavLocked(locked) {
     var prevB = document.getElementById("prevDay"), nextB = document.getElementById("nextDay");
@@ -957,7 +1058,8 @@
   }
   window.addEventListener("pointerdown", function (ev) {
     if (isControlTarget(ev)) return;
-    if (storeOpen || settingsOpen || designerOpen || testOpen || leaderboardIsOpen()) return; // garage/instellingen/ontwerper/testpaneel/scorebord open: tikken mag geen run starten
+    if (!isRaceRoute()) return; // only race on race route
+    if (paused || storeOpen || settingsOpen || designerOpen || testOpen || leaderboardIsOpen()) return; // garage/instellingen/ontwerper/testpaneel/scorebord/paused: tikken mag geen run starten
     if (activePointerId !== null && ev.pointerId !== activePointerId) return; // 2e vinger negeren
     ev.preventDefault();
     ensureAudio(); startMusic();
@@ -986,15 +1088,17 @@
       else if (testOpen) closeTest();
       else if (storeOpen) closeStore();
       else if (settingsOpen) closeSettings();
-      else if (!coarsePointer && (mode === "ready" || mode === "finished")) openSettings();
+      else if (paused) { resumeRace(); return; }
+      else if (mode === "racing" && isRaceRoute()) { pauseRace(); return; }
+      else if (!coarsePointer && (mode === "ready" || mode === "finished") && isRaceRoute()) openSettings();
       return;
     }
-    if (!storeOpen && !settingsOpen && !designerOpen && !testOpen && !leaderboardIsOpen() && (ev.code === "Space" || ev.code === "ArrowDown")) {
+    if (!paused && isRaceRoute() && !storeOpen && !settingsOpen && !designerOpen && !testOpen && !leaderboardIsOpen() && (ev.code === "Space" || ev.code === "ArrowDown")) {
       ev.preventDefault();
       if (!ev.repeat && mode === "ready") startRace();
       if (!ev.repeat) pressed = true;
     }
-    if (ev.code === "KeyR" && (mode === "racing" || mode === "finished")) instantRetry();
+    if (isRaceRoute() && ev.code === "KeyR" && (mode === "racing" || mode === "finished")) instantRetry();
   });
   window.addEventListener("keyup", function (ev) {
     if (ev.code === "Space" || ev.code === "ArrowDown") pressed = false;
@@ -1012,7 +1116,7 @@
     // De auto staat nog stil: tick, timer en ghost lopen pas vanaf de eerste
     // gas-input (launchRace). Zo telt een retry niet de seconden dat de speler
     // niets doet, en blijft de input-replay tick-exact (eerste input op t=0).
-    el.ready.classList.add("hidden");
+    if (el.ready) el.ready.classList.add("hidden");
     if (stats) { stats.attempts++; saveStats(); }
     setDayNavLocked(true);
   }
@@ -1045,35 +1149,18 @@
   }
   // Direct opnieuw: reset + meteen racen (geen tussen-scherm, minimale frictie).
   function instantRetry() {
+    if (paused) { paused = false; showPauseOverlay(false); }
     resetRun();
-    el.finish.classList.add("hidden");
-    el.ready.classList.add("hidden");
+    if (el.finish) el.finish.classList.add("hidden");
+    if (el.ready) el.ready.classList.add("hidden");
     startRace();
   }
   function restart() { instantRetry(); }
 
-  document.getElementById("prevDay").addEventListener("click", function () { loadTrack(dayIdx - 1); });
-  document.getElementById("nextDay").addEventListener("click", function () { loadTrack(dayIdx + 1); });
-  document.getElementById("againBtn").addEventListener("click", function (ev) { ev.currentTarget.blur(); instantRetry(); });
-  document.getElementById("nextBtn").addEventListener("click", function () { loadTrack(dayIdx + 1); });
-  if (el.restartBtn) el.restartBtn.addEventListener("click", function (ev) {
-    ev.currentTarget.blur();
-    if (mode !== "racing" && mode !== "finished") return;
-    if (!restartArmed) {
-      // Telefoon: eerste tik scherpt alleen (voorkomt per ongeluk een run doden).
-      // Pc heeft R voor één-druk-herstart; dit is het touch-equivalent.
-      restartArmed = true;
-      el.restartBtn.classList.add("armed");
-      el.restartBtn.textContent = "?";
-      el.restartBtn.title = t("restartConfirm");
-      restartArmTimer = setTimeout(function () { disarmRestart(); if (el.restartBtn) el.restartBtn.title = t("restartTitle"); }, 2500);
-      if (navigator.vibrate) navigator.vibrate(15);
-      return;
-    }
-    disarmRestart();
-    if (el.restartBtn) el.restartBtn.title = t("restartTitle");
-    instantRetry();
-  });
+  // Day navigation removed — handled by app.js track menu routing.
+  // prevDay/nextDay/againBtn/nextBtn listeners removed; game.js no longer
+  // registers UI-specific click handlers for the new routed app.
+  // restartBtn HUD listener removed — app.js handles restart via pause/results UI.
   function sectorSquares() {
     if (!lastFinish || !lastFinish.sectors) return "";
     return lastFinish.sectors.map(function (d) {
@@ -1094,7 +1181,7 @@
     var url = location.origin + location.pathname + "?track=" + currentTrackId + "&car=" + currentCarId() +
               (code && code.length < 1800 ? "&ghost=" + code : "") + carParam;
     var sq = sectorSquares();
-    var text = t("shareText", { day: String(currentTrackId || "").toUpperCase(), time: el.finishTime.textContent }) +
+    var text = t("shareText", { day: String(currentTrackId || "").toUpperCase(), time: lastFinish ? fmtTime(lastFinish.tSec) : "--:--.--" }) +
                (sq ? " " + sq : "") +
                (lastFinish && lastFinish.grade ? " " + lastFinish.grade : "");
     function textFallback() {
@@ -1133,44 +1220,14 @@
       textFallback();
     }).catch(textFallback);
   }
-  var clipBtnEl = document.getElementById("clipBtn");
-  if (clipBtnEl) {
-    clipBtnEl.style.display = "none"; // voorlopig verborgen: recorder werkte niet betrouwbaar
-    clipBtnEl.addEventListener("click", function (ev) {
-      ev.currentTarget.blur();
-      if (!clipBlob) return;
-      var ext = (clipBlob.type || "").indexOf("mp4") >= 0 ? "mp4" : "webm";
-      var file = null;
-      try { file = new File([clipBlob], "neon-lap." + ext, { type: clipBlob.type }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: "Neon Lap" }).catch(function () {});
-      } else {
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(clipBlob);
-        a.download = "neon-lap." + ext;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      }
-    });
-  }
-  document.getElementById("shareBtn").addEventListener("click", function (ev) {
-    ev.currentTarget.blur();
-    shareRun();
-  });
+  // clipBtn removed — screen recorder deferred.
+  // shareBtn HUD listener removed — app.js handles sharing via dedicated button.
 
-  document.querySelectorAll(".ghostbtn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      btn.blur();
-      ghostSource = btn.getAttribute("data-source");
-      try { localStorage.setItem("neonlap_ghost_source", ghostSource); } catch (e) {}
-      if (trackData && model) { resetRun(); refreshRunHeader(); }
-    });
-  });
+  // ghostbtn HUD listener removed — app.js handles ghost selection via segmented control.
   // ---------- garage/store ----------
   function updateGarageBtn() {
     if (el.garageCarName) el.garageCarName.textContent = currentCar().name;
     if (el.coinBalance) el.coinBalance.textContent = wallet.coins;
-    if (el.finishCoinBalance) el.finishCoinBalance.textContent = wallet.coins;
     if (el.storeCoins) el.storeCoins.textContent = wallet.coins;
   }
   function carReqText(car) {
@@ -1253,19 +1310,18 @@
   }
   function openStore() {
     storeOpen = true;
-    el.ready.classList.add("hidden");
-    el.finish.classList.add("hidden"); // finishpaneel ligt in de DOM ná de store: eerst verbergen
-    el.store.classList.remove("hidden");
+    if (el.ready) el.ready.classList.add("hidden");
+    if (el.finish) el.finish.classList.add("hidden"); // finishpaneel ligt in de DOM ná de store: eerst verbergen
+    if (el.store) el.store.classList.remove("hidden");
     renderStore();
   }
   function closeStore() {
     storeOpen = false;
-    el.store.classList.add("hidden");
-    if (mode === "finished") el.finish.classList.remove("hidden");
-    else if (mode === "ready" && trackData) el.ready.classList.remove("hidden");
+    if (el.store) el.store.classList.add("hidden");
+    if (mode === "finished") if (el.finish) el.finish.classList.remove("hidden");
+    else if (mode === "ready" && trackData && el.ready) el.ready.classList.remove("hidden");
   }
-  if (el.garageBtn) el.garageBtn.addEventListener("click", function (ev) { ev.currentTarget.blur(); openStore(); });
-  if (el.finishGarageBtn) el.finishGarageBtn.addEventListener("click", function (ev) { ev.currentTarget.blur(); openStore(); });
+  // garageBtn/finishGarageBtn HUD listeners removed — app.js handles garage via bottom nav.
 
   // ---------- auto-ontwerper (eigen/community-auto's; puur cosmetisch) ----------
   var designerOpen = false;
@@ -1324,7 +1380,7 @@
   function closeDesigner() {
     designerOpen = false;
     document.getElementById("designOverlay").classList.add("hidden");
-    el.store.classList.remove("hidden");
+    if (el.store) el.store.classList.remove("hidden");
     renderStore();
   }
   function designMsg(txt) { var m = document.getElementById("designMsg"); if (m) m.textContent = txt; }
@@ -1389,17 +1445,17 @@
   var settingsOpen = false;
   function openSettings() {
     settingsOpen = true;
-    el.ready.classList.add("hidden");
-    el.finish.classList.add("hidden");
+    if (el.ready) el.ready.classList.add("hidden");
+    if (el.finish) el.finish.classList.add("hidden");
     el.settings.classList.remove("hidden");
   }
   function closeSettings() {
     settingsOpen = false;
     el.settings.classList.add("hidden");
-    if (mode === "finished") el.finish.classList.remove("hidden");
-    else if (mode === "ready" && trackData) el.ready.classList.remove("hidden");
+    if (mode === "finished") if (el.finish) el.finish.classList.remove("hidden");
+    else if (mode === "ready" && trackData && el.ready) el.ready.classList.remove("hidden");
   }
-  if (el.settingsClose) el.settingsClose.addEventListener("click", function (ev) { ev.currentTarget.blur(); closeSettings(); });
+// settingsClose listener removed — app.js handles settings via dedicated route.
   if (el.settings) el.settings.addEventListener("click", function (ev) { if (ev.target === el.settings) closeSettings(); });
   function setupPcSettings() {
     if (coarsePointer || !el.settingsLangSlot || !el.settingsSoundSlot || !el.langSelect || !el.soundBtn) return;
@@ -1408,7 +1464,7 @@
     if (el.escHint) el.escHint.style.display = "";
   }
   setupPcSettings();
-  if (el.storeClose) el.storeClose.addEventListener("click", function (ev) { ev.currentTarget.blur(); closeStore(); });
+  // storeClose listener removed — app.js handles store via dedicated UI.
 
   if (el.soundBtn) el.soundBtn.addEventListener("click", function (ev) {
     ev.currentTarget.blur();
@@ -1504,9 +1560,7 @@
     testOpen = false;
     if (el.testOverlay) el.testOverlay.classList.add("hidden");
   }
-  if (el.testBtn) el.testBtn.addEventListener("click", function (ev) { ev.currentTarget.blur(); openTest(); });
-  if (el.testClose) el.testClose.addEventListener("click", function (ev) { ev.currentTarget.blur(); closeTest(); });
-  if (el.testOverlay) el.testOverlay.addEventListener("click", function (ev) { if (ev.target === el.testOverlay) closeTest(); });
+// testBtn/testClose/testOverlay listeners removed — app.js handles practice tracks via /play/practice route.
 
   // ---------- sim-stepping ----------
   function stepOnce() {
@@ -1579,8 +1633,10 @@
     return streak;
   }
 
-  function renderFinishText() {
-    if (!lastFinish) return;
+  // Build a plain data object describing the last finish — app.js renders the
+  // results screen from it. No DOM here.
+  function finishData() {
+    if (!lastFinish) return null;
     var tSec = lastFinish.tSec, prevBestSec = lastFinish.prevBestSec, isPB = lastFinish.isPB;
     var gap = prevBestSec != null ? tSec - prevBestSec : null;
     var grade;
@@ -1590,22 +1646,7 @@
     else if (gap <= 2) grade = t("grade.bronze");
     else grade = t("grade.finisher");
     if (player.wallHits === 0) grade += " " + t("cleanBadge");
-    if (lastFinish) lastFinish.grade = grade;
-
-    el.finishTime.textContent = fmtTime(tSec);
-    if (!prevBestSec) {
-      el.finishDelta.textContent = grade + " · " + t("firstTimeSet");
-      el.finishDelta.className = "good";
-    } else if (isPB) {
-      el.finishDelta.textContent = grade + " · " + t("newPB", { delta: fmtDelta(tSec - prevBestSec) });
-      el.finishDelta.className = "good";
-    } else if (gap > 0.01 && gap <= 0.5) {
-      el.finishDelta.textContent = grade + " · " + t("soClose", { delta: "+" + gap.toFixed(2) });
-      el.finishDelta.className = "close";
-    } else {
-      el.finishDelta.textContent = grade + " · " + t("vsPB", { delta: fmtDelta(gap) });
-      el.finishDelta.className = "bad";
-    }
+    lastFinish.grade = grade;
     var statsText = t("finishStats", { hits: player.wallHits, inputs: inputs.length, day: days[dayIdx] });
     if (wasAheadHalf) statsText += t("aheadHalfNote");
     if (stats) statsText += " · " + t("runNumber", { n: stats.attempts });
@@ -1613,12 +1654,47 @@
     if (lastFinish.streak && lastFinish.streak.frozen) statsText += " ❄ " + t("streakSaved");
     if (lastFinish.earned) statsText += " · 🪙 " + t("earnedCoins", { n: lastFinish.earned });
     if (lastFinish.sectors) {
-      var secParts = lastFinish.sectors.map(function (d, i) { return d == null ? null : "S" + (i + 1) + " " + fmtDelta(d); }).filter(Boolean);
-      if (secParts.length) statsText += " · " + secParts.join(" ");
+      var secParts = lastFinish.sectors.map(function (d, i) {
+        return d == null ? null : { sector: i + 1, timeMs: d * 60, delta: fmtDelta(d) };
+      }).filter(Boolean);
+      if (secParts.length) lastFinish.sectorParts = secParts;
     }
-    if (lastFinish.sobSec != null) statsText += " · SoB " + fmtTime(lastFinish.sobSec);
-    if (lastFinish.style) statsText += " · ✨" + t("style") + "x" + lastFinish.style;
-    el.finishStats.textContent = statsText;
+    return {
+      timeSec: tSec, timeText: fmtTime(tSec),
+      prevBestSec: prevBestSec, isPB: isPB, gap: gap,
+      grade: grade, statsText: statsText,
+      wallHits: player.wallHits, inputs: inputs.length,
+      streak: lastFinish.streak, earned: lastFinish.earned,
+      sectors: lastFinish.sectors, sobSec: lastFinish.sobSec, style: lastFinish.style,
+      fluxEarned: lastFinish.earned || 0,
+      submitStatus: submitStatusText()
+    };
+  }
+
+  function renderFinishText() {
+    var data = finishData();
+    if (!data) return;
+    // Dispatch event for app.js / routed UI
+    dispatch("neonlap:race-finished", {
+      timeSec: data.timeSec,
+      timeText: data.timeText,
+      delta: data.gap,
+      isPB: data.isPB,
+      grade: data.grade,
+      bestTimeSec: data.prevBestSec,
+      sectors: data.sectors,
+      sectorParts: lastFinish ? lastFinish.sectorParts : null,
+      fluxEarned: data.fluxEarned,
+      fluxBreakdown: "",
+      submitStatus: data.submitStatus,
+      statsText: data.statsText,
+      trackId: currentTrackId,
+      day: currentDateStr
+    });
+    // Navigate to results screen when race finishes (routed UI)
+    if (window.NeonNav && typeof window.NeonNav.navigate === "function") {
+      window.NeonNav.navigate("/play/results");
+    }
   }
 
   function applySubmitResult(res) {
@@ -1680,7 +1756,7 @@
   function finishRun() {
     mode = "finished";
     setDayNavLocked(false);
-    if (el.restartBtn) el.restartBtn.style.display = "none";
+    // restartBtn display removed — app.js handles UI state.
     disarmRestart();
     stopEngineAudio();
     var tSec = player.tick / 60;
@@ -1722,9 +1798,11 @@
     el.timer.textContent = fmtTime(tSec); lastTimerStr = el.timer.textContent;
     el.progPlayer.style.left = "100%";
     if (isPB) spawnSparks(player.x, player.y, 36);
-    var fPanel = el.finish.querySelector(".panel");
-    if (fPanel) { fPanel.classList.remove("pop"); void fPanel.offsetWidth; fPanel.classList.add("pop"); }
-    el.finish.classList.remove("hidden");
+    if (el.finish) {
+      var fPanel = el.finish.querySelector(".panel");
+      if (fPanel) { fPanel.classList.remove("pop"); void fPanel.offsetWidth; fPanel.classList.add("pop"); }
+      el.finish.classList.remove("hidden");
+    }
     if (navigator.vibrate) navigator.vibrate(isPB ? [30, 40, 30] : 30);
     // Local save is done above. Network is optional and never blocks the game.
     if (runToken) submitRun(inputs.slice(), Math.round(tSec * 1000));
@@ -2049,7 +2127,7 @@
         wasAheadHalf = player.progress > ghost.progress;
         if (wasAheadHalf && stats) { stats.aheadHalf++; saveStats(); }
       }
-      if (el.restartBtn) el.restartBtn.style.display = player.tick >= 120 ? "block" : "none";
+      // restartBtn display removed — app.js handles UI state.
     }
   }
 
@@ -2060,6 +2138,10 @@
     var dt = Math.min(0.25, (ts - lastTs) / 1000);
     lastTs = ts;
     if (!model) return;
+    var raceView = document.getElementById("race-view");
+    var raceVisible = isRaceRoute() && !(raceView && raceView.hidden);
+    if (paused) { if (raceVisible) render(dt); return; }
+    if (!raceVisible && mode !== "racing") { accumulator = 0; return; }
 
     if (mode === "racing") {
       // Klok gaat pas lopen bij de eerste gas-input: de auto moet eerst bewegen.
@@ -2090,6 +2172,39 @@
   }
   requestAnimationFrame(frame);
 
+  // ---------- pauze ----------
+  function showPauseOverlay(show) {
+    var overlay = document.getElementById("pauseOverlay");
+    if (overlay) overlay.classList.toggle("hidden", !show);
+    if (show) {
+      if (el.pauseTime && player) el.pauseTime.textContent = fmtTime(player.tick / 60);
+      if (el.pauseTrack) el.pauseTrack.textContent = trackData ? dayLabelText(trackData.feel_label) : "—";
+      var settingsPanel = document.getElementById("pauseSettingsPanel");
+      var detailsPanel = document.getElementById("raceDetailsPanel");
+      if (settingsPanel) settingsPanel.classList.add("hidden");
+      if (detailsPanel) detailsPanel.classList.add("hidden");
+    }
+  }
+  function pauseRace() {
+    if (mode !== "racing" || paused) return;
+    paused = true;
+    pressed = false;
+    activePointerId = null;
+    stopEngineAudio();
+    showPauseOverlay(true);
+  }
+  function resumeRace() {
+    if (!paused) return;
+    paused = false;
+    showPauseOverlay(false);
+    accumulator = 0;
+    lastTs = 0;
+  }
+  function togglePause() {
+    if (paused) resumeRace(); else pauseRace();
+  }
+  if (el.pauseBtn) el.pauseBtn.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); togglePause(); });
+
   // ---------- taalkeuze ----------
   function refreshDynamic() {
     if (I18n) I18n.applyStatic();
@@ -2101,8 +2216,8 @@
     if (storeOpen) renderStore();
     if (testOpen) buildTestList();
     if (trackData && model) {
-      el.dayLabel.textContent = dayLabelText(trackData.feel_label);
-      el.readyInfo.textContent = trackInfoText();
+      if (el.dayLabel) el.dayLabel.textContent = dayLabelText(trackData.feel_label);
+      if (el.readyInfo) el.readyInfo.textContent = trackInfoText();
     }
     refreshRunHeader();
     if (mode === "finished") renderFinishText();
@@ -2169,56 +2284,77 @@
     return loadTrackIndex();
   }).then(function () {
     consumePendingRun();
-  }).catch(loadTrackIndex);
+  }).catch(function (err) {
+    console.error("NeonLap boot error", err);
+    if (mode !== "ready" && mode !== "racing" && mode !== "finished") {
+      try { loadTrackIndex(); } catch (e) { showError(t("errorIndex")); }
+    }
+  });
+
+  // Public bridge (used by app.js and tests)
+  var publicApi = {
+    startRace: startRace,
+    restart: restart,
+    pause: pauseRace,
+    resume: resumeRace,
+    togglePause: togglePause,
+    share: function () { shareRun(); },
+    setGhostSource: function (src) {
+      ghostSource = src === "last" || src === "off" || src === "pb" || src === "chase" ? src : "pb";
+      try { localStorage.setItem("neonlap_ghost_source", ghostSource); } catch (e) {}
+      renderGhostToggle();
+    },
+    getFinishData: finishData,
+    dispatchFinish: function () { renderFinishText(); },
+    state: function () {
+      return {
+        mode: mode, launched: launched, paused: paused, tick: player ? player.tick : -1, v: player ? player.v : 0,
+        progress: player ? player.progress : 0, s: player ? player.s : 0,
+        lat: player ? player.lat : 0, finished: player ? player.finished : false,
+        hits: player ? player.wallHits : 0,
+        ghostTick: ghost ? ghost.tick : -1,
+        best: best ? best.timeMs : null,
+        lang: I18n ? I18n.lang() : null,
+        attempts: stats ? stats.attempts : 0,
+        finishes: stats ? stats.finishes : 0,
+        ghostSource: ghostSource,
+        ghostLink: !!ghostLinkRun,
+        ghostLabel: ghostLabelText,
+        sectorGhost: sectorGhostTimes,
+        sectorPlayer: sectorPlayerTimes,
+        soundOn: soundOn,
+        car: currentCarId(),
+        coins: wallet.coins,
+        owned: wallet.owned.slice(),
+        walletFinishes: wallet.finishes,
+        walletClean: wallet.clean,
+        storeOpen: storeOpen,
+        variant: variant,
+        dayIdx: dayIdx, todayIdx: todayIdx, minNavIdx: minNavIdx,
+        designerOpen: designerOpen, customCars: customCars.map(function (d) { return d.id; }),
+        trackId: currentTrackId, testOpen: testOpen, dateStr: currentDateStr,
+        settingsOpen: settingsOpen, coarsePointer: coarsePointer,
+        styleCount: styleCount,
+        engine: !!engineOsc,
+        music: !!musicTimer, musicStep: musicStep,
+        clip: !!clipBlob,
+        devGhost: !!devGhostRun
+      };
+    }
+  };
+  window.NeonGame = publicApi;
 
   // ---------- dev-haakje (?dev=1): deterministisch stappen voor tests ----------
   if (params.get("dev")) {
-    window.__neonlap = {
-      startRace: startRace,
-      restart: restart,
+    window.__neonlap = Object.assign({
       setPressed: function (v) { pressed = v; },
       stepOnce: stepOnce,
       loadTrackByDay: function (d) { loadTrackByDate(d); },
       loadTrackById: function (id) { loadTrackById(id, dateStrOf(new Date())); },
       schedule: function (d) { return trackIdForDate(d); },
       player: function () { return player; },
-      model: function () { return model; },
-      state: function () {
-        return {
-          mode: mode, launched: launched, tick: player ? player.tick : -1, v: player ? player.v : 0,
-          progress: player ? player.progress : 0, s: player ? player.s : 0,
-          lat: player ? player.lat : 0, finished: player ? player.finished : false,
-          hits: player ? player.wallHits : 0,
-          ghostTick: ghost ? ghost.tick : -1,
-          best: best ? best.timeMs : null,
-          lang: I18n ? I18n.lang() : null,
-          attempts: stats ? stats.attempts : 0,
-          finishes: stats ? stats.finishes : 0,
-          ghostSource: ghostSource,
-          ghostLink: !!ghostLinkRun,
-          ghostLabel: ghostLabelText,
-          sectorGhost: sectorGhostTimes,
-          sectorPlayer: sectorPlayerTimes,
-          soundOn: soundOn,
-          car: currentCarId(),
-          coins: wallet.coins,
-          owned: wallet.owned.slice(),
-          walletFinishes: wallet.finishes,
-          walletClean: wallet.clean,
-          storeOpen: storeOpen,
-          variant: variant,
-          dayIdx: dayIdx, todayIdx: todayIdx, minNavIdx: minNavIdx,
-          designerOpen: designerOpen, customCars: customCars.map(function (d) { return d.id; }),
-          trackId: currentTrackId, testOpen: testOpen, dateStr: currentDateStr,
-          settingsOpen: settingsOpen, coarsePointer: coarsePointer,
-          styleCount: styleCount,
-          engine: !!engineOsc,
-          music: !!musicTimer, musicStep: musicStep,
-          clip: !!clipBlob,
-          devGhost: !!devGhostRun
-        };
-      }
-    };
+      model: function () { return model; }
+    }, publicApi);
   }
 
   // ---------- PWA registratie ----------
