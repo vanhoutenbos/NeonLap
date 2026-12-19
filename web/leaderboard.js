@@ -822,6 +822,7 @@
         doc.documentElement && doc.documentElement.contains(target)) {
       focusEl(target);
     }
+    try { global.dispatchEvent(new CustomEvent("neonlap:leaderboard-closed")); } catch (e) {}
   }
 
   function isOpen() {

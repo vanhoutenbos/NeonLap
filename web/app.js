@@ -63,6 +63,11 @@
 
   function $(sel) { return document.querySelector(sel); }
 
+  function tr(key, params) {
+    if (window.NeonI18n && typeof window.NeonI18n.t === "function") return window.NeonI18n.t(key, params);
+    return key;
+  }
+
   function show(sel) {
     var el = $(sel);
     if (el) el.hidden = false;
@@ -131,7 +136,8 @@
 
   function navigate(to) {
     var route = normalizePath(to);
-    var url = displayPath(route);
+    // Preserve local dev overrides such as ?api=prod / ?dev=1 across SPA navigation.
+    var url = displayPath(route) + (location.search || "");
     if (history.pushState) {
       history.pushState(null, null, url);
     } else {
@@ -143,15 +149,22 @@
   // ── event handling from game.js ────────────────────────────────────────
 
   // Listen for race-finished events from game.js to populate the results screen
-  document.addEventListener("neonlap:race-finished", function (ev) {
+  window.addEventListener("neonlap:race-finished", function (ev) {
     if (!ev.detail) return;
     var d = ev.detail;
     var rt = $("#resultsTime");
     if (rt) rt.textContent = d.timeText || (d.timeSec !== undefined ? fmtTime(d.timeSec) : "0:00.00");
     var rd = $("#resultsDelta");
     if (rd) {
-      if (d.delta == null) rd.textContent = "First run";
-      else rd.textContent = (d.delta < 0 ? "" : "+") + fmtDelta(Math.abs(d.delta)) + "s vs PB";
+      if (d.delta == null) {
+        rd.textContent = tr("resultsFirstRun");
+      } else if (d.delta < -0.005) {
+        rd.textContent = tr("newPB", { delta: fmtDelta(d.delta) + "s" });
+      } else if (Math.abs(d.delta) < 0.005) {
+        rd.textContent = tr("vsPB", { delta: "0.00s" });
+      } else {
+        rd.textContent = tr("vsPB", { delta: fmtDelta(d.delta) + "s" });
+      }
     }
     var rg = $("#resultsGrade");
     if (rg) rg.textContent = d.grade || "";
@@ -199,8 +212,14 @@
     if (trackEl) trackEl.textContent = d.trackId ? String(d.trackId).toUpperCase() : "—";
   });
 
+  // Closing the leaderboard modal from its own buttons/Escape should leave the
+  // /play/leaderboard route so the Tracks hub and bottom nav stay in sync.
+  window.addEventListener("neonlap:leaderboard-closed", function () {
+    if (currentRoute() === "/play/leaderboard") navigate("/play");
+  });
+
   // Listen for neonlap:leaderboard event from game.js / other modules
-  document.addEventListener("neonlap:leaderboard", function (ev) {
+  window.addEventListener("neonlap:leaderboard", function (ev) {
     var d = ev && ev.detail ? ev.detail : {};
     var action = d.action || (d.day ? "open" : "toggle");
     if (!window.NeonLeaderboard) return;
@@ -215,7 +234,7 @@
   });
 
   // Track state -> daily card / HUD labels
-  document.addEventListener("neonlap:trackstate", function (ev) {
+  window.addEventListener("neonlap:trackstate", function (ev) {
     var d = ev && ev.detail ? ev.detail : null;
     if (!d) return;
     var title = $("#dailyTrackTitle");
@@ -248,6 +267,14 @@
           navigate("/");
         });
       }
+    }
+
+    var backBtns = document.querySelectorAll("[data-back]");
+    for (var b = 0; b < backBtns.length; b++) {
+      backBtns[b].addEventListener("click", function (ev) {
+        ev.preventDefault();
+        navigate("/play");
+      });
     }
 
     var links = document.querySelectorAll("[data-route]");
@@ -312,12 +339,16 @@
     var pauseSettings = $("#pauseSettingsBtn");
     if (pauseSettings) pauseSettings.addEventListener("click", function () {
       var panel = $("#pauseSettingsPanel");
+      var other = $("#raceDetailsPanel");
       if (panel) panel.classList.toggle("hidden");
+      if (other) other.classList.add("hidden");
     });
     var pauseDetails = $("#pauseDetailsBtn");
     if (pauseDetails) pauseDetails.addEventListener("click", function () {
       var panel = $("#raceDetailsPanel");
+      var other = $("#pauseSettingsPanel");
       if (panel) panel.classList.toggle("hidden");
+      if (other) other.classList.add("hidden");
     });
   }
 
@@ -353,6 +384,10 @@
   };
 
   routeChanged();
+  // Clean up stale service-worker registrations and PWA cache entries so that a
+  // cache-busting ?cb= request re-serves the fresh web assets.
+  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  for (const k of await caches.keys()) { await caches.delete(k); }
   init();
   initLanding();
 })();

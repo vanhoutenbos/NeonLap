@@ -48,7 +48,7 @@
   }
 
   function loadPack(code) {
-    return fetchJson("langs/" + code + ".json").then(function (pack) {
+    return fetchJson("/langs/" + code + ".json").then(function (pack) {
       return pack.strings || {};
     });
   }
@@ -62,7 +62,7 @@
 
   window.NeonI18n = {
     load: function () {
-      return fetchJson("langs/index.json")
+      return fetchJson("/langs/index.json")
         .then(normalizeAvailable)
         .catch(function () { return normalizeAvailable(null); })
         .then(function (available) {

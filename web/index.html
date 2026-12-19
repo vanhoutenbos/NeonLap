@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=31">
-<link rel="stylesheet" href="/leaderboard.css?v=31">
+<link rel="stylesheet" href="/style.css?v=32">
+<link rel="stylesheet" href="/leaderboard.css?v=32">
 </head>
 <body>
 
@@ -188,7 +188,7 @@
       <div class="screen-head">
         <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
         <div class="screen-head-title">
-          <span id="resultsKicker" class="kicker cyan">RUN COMPLETE</span>
+          <span id="resultsKicker" class="kicker cyan" data-i18n="resultsRunComplete">RUN COMPLETE</span>
           <span id="resultsTrack" class="sub">—</span>
         </div>
       </div>
@@ -227,11 +227,11 @@
 
       <section class="card status-card">
         <p id="resultsStatus" class="submit-status" role="status" aria-live="polite" data-submit-status></p>
-        <div id="resultsSignInBox" class="signin-box" hidden>
+        <div id="resultsSignInBox" class="signin-box">
           <p class="sub" data-i18n="resultsSignInHint">Sign in to post this run to the verified leaderboard.</p>
           <div class="btn-row">
-            <button id="finishSignInBtn" type="button" class="btn social" style="display:none" data-i18n="signInGoogle">Sign in with Google</button>
-            <button id="finishDiscordSignInBtn" type="button" class="btn social discord" style="display:none" data-i18n="signInDiscord">Sign in with Discord</button>
+            <button id="finishSignInBtn" type="button" class="btn social" data-i18n="signInGoogle">Sign in with Google</button>
+            <button id="finishDiscordSignInBtn" type="button" class="btn social discord" data-i18n="signInDiscord">Sign in with Discord</button>
           </div>
         </div>
       </section>
@@ -268,8 +268,9 @@
     </section>
 
     <!-- PROFILE (/play/profile) -->
-    <section id="screen-profile" class="screen" hidden>
+    <section id="screen-profile" class="screen">
       <div class="screen-head">
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
         <div class="screen-head-title">
           <span class="kicker cyan" data-i18n="profileSection">PROFILE</span>
           <span id="profileName" class="sub">—</span>
@@ -484,6 +485,8 @@
   </div>
 </div>
 
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
 <script src="/sim.js"></script>
 <script src="/i18n.js"></script>
 <script src="/api.js"></script>
@@ -492,7 +495,7 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=31"></script>
-<script src="/app.js?v=31"></script>
+<script src="/game.js?v=32"></script>
+<script src="/app.js?v=32"></script>
 </body>
 </html>

@@ -102,6 +102,7 @@
   var ghostLinkCarId = null;    // wagen uit een ?ghost=-link (&car=)
   var storeOpen = false;        // garage view visible
   var testOpen = false;
+  var practiceTrackActive = false;
   var SECTOR_FRACS = [0.25, 0.5, 0.75];
   var sectorGhostTimes = null, sectorPlayerTimes = [null, null, null], sectorHideTimer = null;
   var audioCtx = null;
@@ -445,11 +446,13 @@
     } catch (e) {}
   }
   function updateSoundBtn() {
-    if (!el.soundBtn) return;
-    el.soundBtn.textContent = soundOn ? "🔊" : "🔇";
     var label = t(soundOn ? "soundOn" : "soundOff");
-    el.soundBtn.title = label;
-    el.soundBtn.setAttribute("aria-label", label);
+    [el.soundBtn, el.pauseSoundBtn].forEach(function (btn) {
+      if (!btn) return;
+      btn.textContent = soundOn ? "🔊" : "🔇";
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+    });
   }
 
   var MISSIONS = [
@@ -584,13 +587,6 @@
     ctx.arc(sx0, sy0, 3.5 * dpr, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-
-    // label
-    ctx.save();
-    ctx.fillStyle = "rgba(234,246,255,0.75)";
-    ctx.font = (11 * dpr) + "px Segoe UI, system-ui, sans-serif";
-    ctx.fillText("TODAY'S TRACK", 14 * dpr, h - 14 * dpr);
-    ctx.restore();
   }
 
   function refreshLandingPreview() {
@@ -603,6 +599,8 @@
       var feel = trackData.feel_label || "";
       var km = model && model.length ? (model.length / 1000).toFixed(1) + " km" : "";
       lt.textContent = [name, feel, km].filter(Boolean).join(" · ");
+      var ltWrap = document.getElementById("landingToday");
+      if (ltWrap) ltWrap.hidden = false;
     }
   }
 
@@ -667,7 +665,34 @@
     setProviderBtn(el.finishSignInBtn);
     setProviderBtn(el.finishDiscordSignInBtn);
     if (el.signOutBtn) el.signOutBtn.style.display = signedIn ? "" : "none";
+    renderProfile();
     renderLeaderboardAvailability();
+  }
+  function renderProfile() {
+    var signedIn = isSignedIn();
+    var name = signedIn && sessionUser && (sessionUser.display_name || sessionUser.name);
+    var profileNameEl = document.getElementById("profileName");
+    if (profileNameEl) profileNameEl.textContent = name || (signedIn ? t("signedInOffline") : t("guestName"));
+    var owned = wallet.owned.slice();
+    customCars.forEach(function (d) { if (owned.indexOf(d.id) < 0) owned.push(d.id); });
+    var pbs = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf("neonlap_best_") === 0) {
+          var raw = localStorage.getItem(k);
+          if (raw) { try { if (JSON.parse(raw)) pbs++; } catch (e) {} }
+        }
+      }
+    } catch (e) {}
+    var sk = readStreak();
+    var set = function (id, val) { var node = document.getElementById(id); if (node) node.textContent = String(val); };
+    set("profileFlux", wallet.coins);
+    set("profileFinishes", wallet.finishes);
+    set("profileClean", wallet.clean);
+    set("profilePbs", pbs);
+    set("profileStreak", sk && sk.count ? sk.count : 0);
+    set("profileCars", owned.length);
   }
   function restoreSession() {
     if (!Api) { renderAccount(); return Promise.resolve(); }
@@ -811,7 +836,12 @@
     return (h > 0 ? h + ":" : "") + (h > 0 && m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
   function updateCountdowns() {
-    // Countdown rendered by app.js via neonlap:tick event.
+    var els = document.querySelectorAll("[data-reset-countdown]");
+    if (!els.length) return;
+    var now = new Date();
+    var next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
+    var text = t("resetCountdown", { time: fmtCountdown(next - now.getTime()) });
+    for (var i = 0; i < els.length; i++) els[i].textContent = text;
   }
   updateCountdowns();
   setInterval(updateCountdowns, 1000);
@@ -845,6 +875,11 @@
     // Keep legacy in-game status in sync if present.
     var legacy = document.getElementById("submitStatus");
     if (legacy) legacy.textContent = text;
+    var box = document.getElementById("resultsSignInBox");
+    if (box) {
+      box.hidden = !(submitState && submitState.key === "not-submitted" && submitState.detail === "guest" &&
+        !isSignedIn() && lastFinish && isTodaysRace());
+    }
   }
   function dayLabelText(feel) {
     var f = t("feel." + feel);
@@ -898,6 +933,17 @@
     setTimeout(refreshLandingPreview, 60);
     var r = ev && ev.detail && ev.detail.route;
     if (r === "/play/garage") { try { renderStore(); } catch (e) {} }
+    else if (designerOpen) { closeDesigner(); }
+    if (r === "/play/profile") { renderAccount(); }
+    if (r === "/play/practice") {
+      setTimeout(function () { try { buildTestList(); } catch (e) {} }, 0);
+    } else if (testOpen) {
+      closeTest();
+    }
+    if (r === "/play" && practiceTrackActive) {
+      practiceTrackActive = false;
+      loadTrackByDate(dateStrOf(new Date()));
+    }
   });
   resize();
 
@@ -970,7 +1016,7 @@
   function loadTrackById(trackId, dateStr, remoteTrack) {
     var meta = trackIndex && trackIndex[trackId];
     var remote = hasSpline(remoteTrack);
-    if (!meta && !remote) { showError(t("errorTrack", { error: "unknown track " + trackId })); return; }
+    if (!meta && !remote) { showError(t("errorTrack", { error: "unknown track " + trackId })); return Promise.resolve(false); }
     currentTrackId = trackId || (remoteTrack && remoteTrack.track_id) || "daily";
     currentDateStr = dateStr || dateStrOf(new Date());
     var di = days.indexOf(currentDateStr);
@@ -978,15 +1024,15 @@
     mode = "loading";
     if (remote) {
       applyTrackData(normalizeRemoteTrack(remoteTrack, meta, currentDateStr), null, true);
-      return;
+      return Promise.resolve(true);
     }
-    var devReady = fetch("tracks/" + meta.file.replace(/\.json$/, ".dev.json"))
+    var devReady = fetch("/tracks/" + meta.file.replace(/\.json$/, ".dev.json"))
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
-    fetch("tracks/" + meta.file)
+    return fetch("/tracks/" + meta.file)
       .then(function (r) { if (!r.ok) throw new Error("track " + r.status); return r.json(); })
-      .then(function (data) { return devReady.then(function (dev) { applyTrackData(data, dev, false); }); })
-      .catch(function (err) { showError(t("errorTrack", { error: err.message })); });
+      .then(function (data) { return devReady.then(function (dev) { applyTrackData(data, dev, false); return true; }); })
+      .catch(function (err) { showError(t("errorTrack", { error: err.message })); return false; });
   }
   function loadTrackByDate(dateStr) {
     var id = trackIdForDate(dateStr);
@@ -1099,10 +1145,10 @@
       if (designerOpen) closeDesigner();
       else if (testOpen) closeTest();
       else if (storeOpen) closeStore();
-      else if (settingsOpen) closeSettings();
+      else if (settingsOpen) settingsOpen = false;
       else if (paused) { resumeRace(); return; }
       else if (mode === "racing" && isRaceRoute()) { pauseRace(); return; }
-      else if (!coarsePointer && (mode === "ready" || mode === "finished") && isRaceRoute()) openSettings();
+      else if ((mode === "ready" || mode === "finished") && isRaceRoute() && window.NeonNav) window.NeonNav.navigate("/play/settings");
       return;
     }
     if (!paused && isRaceRoute() && !storeOpen && !settingsOpen && !designerOpen && !testOpen && !leaderboardIsOpen() && (ev.code === "Space" || ev.code === "ArrowDown")) {
@@ -1196,9 +1242,35 @@
     var text = t("shareText", { day: String(currentTrackId || "").toUpperCase(), time: lastFinish ? fmtTime(lastFinish.tSec) : "--:--.--" }) +
                (sq ? " " + sq : "") +
                (lastFinish && lastFinish.grade ? " " + lastFinish.grade : "");
+    function shareDone(msg) {
+      var toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.hidden = false;
+      toast.classList.add("show");
+      clearTimeout(shareDone._timer);
+      shareDone._timer = setTimeout(function () {
+        toast.classList.remove("show");
+        toast.hidden = true;
+      }, 2400);
+    }
+    function copyFallback() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text + " " + url).then(function () {
+          shareDone(t("shareCopied"));
+        }, function () {
+          shareDone(t("shareFailed"));
+        });
+      } else {
+        shareDone(t("shareFailed"));
+      }
+    }
     function textFallback() {
-      if (navigator.share) { navigator.share({ title: "Neon Lap", text: text, url: url }).catch(function () {}); }
-      else if (navigator.clipboard) { navigator.clipboard.writeText(text + " " + url).catch(function () {}); }
+      if (navigator.share) {
+        navigator.share({ title: "Neon Lap", text: text, url: url }).then(function () {}, copyFallback);
+      } else {
+        copyFallback();
+      }
     }
     if (!ShareCard || !model) { textFallback(); return; }
     // Eigen lijn één keer hersimuleren voor de witte path op de kaart.
@@ -1213,12 +1285,14 @@
       playerSamples.push([st.x, st.y]);
     } catch (e) { playerSamples = []; }
     var gap = lastFinish && lastFinish.prevBestSec != null ? lastFinish.tSec - lastFinish.prevBestSec : null;
+    var shareDayLabel = dayLabelText(trackData ? trackData.feel_label : "") + " · " + (days[dayIdx] || currentDateStr || "");
+    var shareTimeText = lastFinish ? fmtTime(lastFinish.tSec) : "--:--.--";
     ShareCard.render({
       samples: model.samples,
       playerSamples: playerSamples,
       accent: accent,
-      dayLabel: el.dayLabel.textContent + " · " + days[dayIdx],
-      timeText: el.finishTime.textContent,
+      dayLabel: shareDayLabel,
+      timeText: shareTimeText,
       deltaText: gap != null ? t("vsPB", { delta: fmtDelta(gap) }) : "",
       medalText: lastFinish ? (lastFinish.grade || "") : "",
       streakText: lastFinish && lastFinish.streak && lastFinish.streak.count > 0 ? "🔥" + lastFinish.streak.count : "",
@@ -1227,7 +1301,7 @@
       var file = null;
       try { file = new File([blob], "neon-lap.png", { type: "image/png" }); } catch (e) { file = null; }
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        return navigator.share({ files: [file], title: "Neon Lap", text: text, url: url }).catch(textFallback);
+        return navigator.share({ files: [file], title: "Neon Lap", text: text, url: url }).then(function () {}, copyFallback);
       }
       textFallback();
     }).catch(textFallback);
@@ -1385,15 +1459,15 @@
   }
   function openDesigner() {
     designerOpen = true;
-    el.store.classList.add("hidden");
-    document.getElementById("designOverlay").classList.remove("hidden");
+    var overlay = document.getElementById("designOverlay");
+    if (overlay) overlay.classList.remove("hidden");
     buildDesignTemplates(); refreshDesigner();
   }
   function closeDesigner() {
     designerOpen = false;
-    document.getElementById("designOverlay").classList.add("hidden");
-    if (el.store) el.store.classList.remove("hidden");
-    renderStore();
+    var overlay = document.getElementById("designOverlay");
+    if (overlay) overlay.classList.add("hidden");
+    try { renderStore(); } catch (e) {}
   }
   function designMsg(txt) { var m = document.getElementById("designMsg"); if (m) m.textContent = txt; }
   function currentDesignObject() {
@@ -1452,38 +1526,22 @@
   var designOverlayEl = document.getElementById("designOverlay");
   if (designOverlayEl) designOverlayEl.addEventListener("click", function (ev) { if (ev.target === designOverlayEl) closeDesigner(); });
 
-  // ---------- instellingen: pc = Esc-paneel (taal+geluid daarheen verhuisd), mobiel = knoppen blijven ----------
+  // ---------- instellingen: taal + geluid staan op de settings-route en in het pauzemenu ----------
   var coarsePointer = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   var settingsOpen = false;
-  function openSettings() {
-    settingsOpen = true;
-    if (el.ready) el.ready.classList.add("hidden");
-    if (el.finish) el.finish.classList.add("hidden");
-    el.settings.classList.remove("hidden");
-  }
-  function closeSettings() {
-    settingsOpen = false;
-    el.settings.classList.add("hidden");
-    if (mode === "finished") if (el.finish) el.finish.classList.remove("hidden");
-    else if (mode === "ready" && trackData && el.ready) el.ready.classList.remove("hidden");
-  }
-// settingsClose listener removed — app.js handles settings via dedicated route.
-  if (el.settings) el.settings.addEventListener("click", function (ev) { if (ev.target === el.settings) closeSettings(); });
-  function setupPcSettings() {
-    if (coarsePointer || !el.settingsLangSlot || !el.settingsSoundSlot || !el.langSelect || !el.soundBtn) return;
-    el.settingsLangSlot.appendChild(el.langSelect);
-    el.settingsSoundSlot.appendChild(el.soundBtn);
-    if (el.escHint) el.escHint.style.display = "";
-  }
-  setupPcSettings();
-  // storeClose listener removed — app.js handles store via dedicated UI.
 
-  if (el.soundBtn) el.soundBtn.addEventListener("click", function (ev) {
-    ev.currentTarget.blur();
+  function toggleSound() {
     soundOn = !soundOn;
     try { localStorage.setItem("neonlap_sound", soundOn ? "on" : "off"); } catch (e) {}
     updateSoundBtn();
-    if (soundOn) { beep(660, 0.09, "sine", 0, 0.1); startMusic(); }
+    if (soundOn) { ensureAudio(); beep(660, 0.09, "sine", 0, 0.1); startMusic(); }
+  }
+  [el.soundBtn, el.pauseSoundBtn].forEach(function (btn) {
+    if (!btn) return;
+    btn.addEventListener("click", function (ev) {
+      ev.currentTarget.blur();
+      toggleSound();
+    });
   });
 
   // ---------- track-testpaneel: elke library-track direct proberen ----------
@@ -1540,23 +1598,33 @@
       row.addEventListener("click", function (ev) {
         ev.currentTarget.blur();
         closeTest();
-        loadTrackById(id, dateStrOf(new Date()));
+        practiceTrackActive = true;
         beep(660, 0.09, "sine", 0, 0.1);
+        loadTrackById(id, dateStrOf(new Date())).then(function (ok) {
+          if (ok !== false && window.NeonNav && typeof window.NeonNav.navigate === "function") {
+            window.NeonNav.navigate("/play/race");
+          }
+        });
       });
       el.testList.appendChild(row);
-      var devPromise = fetch("tracks/" + meta.file.replace(/\.json$/, ".dev.json"))
+      var devPromise = fetch("/tracks/" + meta.file.replace(/\.json$/, ".dev.json"))
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
-      fetch("tracks/" + meta.file)
+      fetch("/tracks/" + meta.file)
         .then(function (r) { return r.json(); })
         .then(function (data) {
           var m = trackMetrics(data);
           return devPromise.then(function (dev) {
-            var devTxt = dev && dev.timeMs ? " · dev " + fmtTime(dev.timeMs / 1000) : "";
-            label.textContent = id.toUpperCase() + " · " + feelTxt + " · " + m.len + "m · flat " + m.flatS.toFixed(1) + "s · " + m.maxTurn + "°" + devTxt;
-            if (m.crosses > 0 || m.maxTurn > 110) { badge.className = "testbadge loop"; badge.textContent = t("testLoop"); }
-            else if (m.flatS > 12) { badge.className = "testbadge long"; badge.textContent = t("testLong"); }
-            else { badge.className = "testbadge ok"; badge.textContent = t("testOk"); }
+            label.textContent = id.toUpperCase() + " · " + feelTxt + " · " + (m.len / 1000).toFixed(1) + " km";
+            var pbMs = null;
+            try {
+              var rawPb = localStorage.getItem("neonlap_best_" + id);
+              if (rawPb) { var pbObj = JSON.parse(rawPb); if (pbObj && pbObj.timeMs) pbMs = pbObj.timeMs; }
+            } catch (e) {}
+            badge.className = "testbadge ok";
+            if (pbMs) badge.textContent = "PB " + fmtTime(pbMs / 1000);
+            else if (dev && dev.timeMs) badge.textContent = t("practiceTarget", { time: fmtTime(dev.timeMs / 1000) });
+            else badge.textContent = t("practiceMode");
           });
         })
         .catch(function () { badge.textContent = "—"; });
@@ -1805,7 +1873,6 @@
     lastFinish = { tSec: tSec, prevBestSec: prevBestSec, isPB: isPB, streak: bumpStreak(), sectors: sectorDeltas, earned: earned, sobSec: prevSoB != null ? prevSoB / 60 : null, style: styleCount };
     if (isPB) { beep(523, 0.12, "sine", 0, 0.12); beep(659, 0.12, "sine", 0.09, 0.12); beep(784, 0.18, "sine", 0.18, 0.12); }
     else beep(440, 0.14, "sine", 0, 0.1);
-    renderFinishText();
     refreshRunHeader();
     el.timer.textContent = fmtTime(tSec); lastTimerStr = el.timer.textContent;
     el.progPlayer.style.left = "100%";
@@ -1822,6 +1889,7 @@
       submitState = { key: "not-submitted", detail: isSignedIn() ? "offline" : "guest" };
       renderSubmitStatus();
     }
+    renderFinishText();
   }
 
   function spawnSparks(x, y, n) {
@@ -2187,14 +2255,27 @@
   // ---------- pauze ----------
   function showPauseOverlay(show) {
     var overlay = document.getElementById("pauseOverlay");
-    if (overlay) overlay.classList.toggle("hidden", !show);
+    if (overlay) { overlay.classList.toggle("hidden", !show); overlay.hidden = !show; }
     if (show) {
       if (el.pauseTime && player) el.pauseTime.textContent = fmtTime(player.tick / 60);
       if (el.pauseTrack) el.pauseTrack.textContent = trackData ? dayLabelText(trackData.feel_label) : "—";
       var settingsPanel = document.getElementById("pauseSettingsPanel");
       var detailsPanel = document.getElementById("raceDetailsPanel");
       if (settingsPanel) settingsPanel.classList.add("hidden");
-      if (detailsPanel) detailsPanel.classList.add("hidden");
+      if (detailsPanel) {
+        if (trackData && model) {
+          detailsPanel.innerHTML = "";
+          var line1 = document.createElement("div");
+          line1.className = "sub";
+          line1.textContent = trackInfoText();
+          var line2 = document.createElement("div");
+          line2.className = "sub";
+          line2.textContent = pbInfoText();
+          detailsPanel.appendChild(line1);
+          detailsPanel.appendChild(line2);
+        }
+        detailsPanel.classList.add("hidden");
+      }
     }
   }
   function pauseRace() {
@@ -2225,8 +2306,8 @@
     renderAccount();
     renderSubmitStatus();
     updateCountdowns();
-    if (storeOpen) renderStore();
-    if (testOpen) buildTestList();
+    if (storeOpen || /\/garage\/?$/.test(location.pathname || "")) renderStore();
+    if (testOpen || /\/practice\/?$/.test(location.pathname || "")) buildTestList();
     if (trackData && model) {
       if (el.dayLabel) el.dayLabel.textContent = dayLabelText(trackData.feel_label);
       if (el.readyInfo) el.readyInfo.textContent = trackInfoText();
@@ -2235,27 +2316,33 @@
     if (mode === "finished") renderFinishText();
   }
   function buildLangPicker() {
-    if (!el.langSelect || !I18n) return;
-    el.langSelect.innerHTML = "";
-    I18n.available().forEach(function (e) {
-      var opt = document.createElement("option");
-      opt.value = e.code;
-      opt.textContent = e.nativeName || e.name || e.code;
-      if (e.code === I18n.lang()) opt.selected = true;
-      el.langSelect.appendChild(opt);
-    });
-    el.langSelect.value = I18n.lang();
-  }
-  if (el.langSelect) el.langSelect.addEventListener("change", function () {
     if (!I18n) return;
-    I18n.setLang(el.langSelect.value).then(function () { buildLangPicker(); refreshDynamic(); });
+    [el.langSelect, el.pauseLangSelect].forEach(function (sel) {
+      if (!sel) return;
+      sel.innerHTML = "";
+      I18n.available().forEach(function (e) {
+        var opt = document.createElement("option");
+        opt.value = e.code;
+        opt.textContent = e.nativeName || e.name || e.code;
+        if (e.code === I18n.lang()) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.value = I18n.lang();
+    });
+  }
+  [el.langSelect, el.pauseLangSelect].forEach(function (sel) {
+    if (!sel) return;
+    sel.addEventListener("change", function () {
+      if (!I18n) return;
+      I18n.setLang(sel.value).then(function () { buildLangPicker(); refreshDynamic(); });
+    });
   });
 
   // ---------- opstarten ----------
   var params = new URLSearchParams(location.search);
   function loadTrackIndex() {
     if (!Cal) { showError(t("errorCalendar")); return Promise.resolve(); }
-    var libPromise = fetch("tracks/library.json").then(function (r) {
+    var libPromise = fetch("/tracks/library.json").then(function (r) {
       if (!r.ok) throw new Error("library " + r.status);
       return r.json();
     });
@@ -2271,6 +2358,7 @@
     return Promise.all([libPromise, remotePromise]).then(function (res) {
       library = res[0];
       trackIndex = library.tracks || {};
+      if (/\/practice\/?$/.test(location.pathname || "")) buildTestList();
       // Nav mag alleen tussen gisteren en vandaag (UTC); de kalender
       // koppelt elke datum aan een track-id uit de library.
       days = [shiftDateStr(todayStr, -1), todayStr];
@@ -2287,10 +2375,7 @@
   // Eerst taal laden (Engels = fallback), dan pas de track — eerste paint is meteen gelokaliseerd.
   (I18n ? I18n.load() : Promise.resolve()).then(function () {
     buildLangPicker();
-    updateSoundBtn();
-    updateGarageBtn();
-    renderAccount();
-    renderSubmitStatus();
+    refreshDynamic();
     return restoreSession();
   }).then(function () {
     return loadTrackIndex();
@@ -2372,7 +2457,7 @@
   // ---------- PWA registratie ----------
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
     });
   }
 })();
