@@ -1,7 +1,12 @@
-name = "neon-lap-backend"
+name = "neonlap-backend"
 main = "src/index.ts"
 compatibility_date = "2025-07-18"
 compatibility_flags = ["nodejs_compat"]
+
+# Custom domain for the production API (managed by Wrangler).
+routes = [
+  { pattern = "api.neonlap.app", custom_domain = true }
+]
 
 # D1 database (EU region — GDPR).
 # Create with: wrangler d1 create neon-lap-db

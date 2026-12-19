@@ -14,9 +14,12 @@
       url.pathname = path.slice('/play'.length) || '/';
       return Response.redirect(url.toString(), 302);
     }
-    // SPA fallback for app routes
+    // SPA fallback for app routes.
+    // Fetch "/" (not "/index.html"): Pages canonicalizes "/index.html" with a
+    // 308 redirect to "/", which would loop when served on the play subdomain.
     if (path === '/' || path === '/race' || path === '/results' || path === '/leaderboard' || path === '/garage' || path === '/profile' || path === '/settings' || path === '/practice') {
-      const req = new Request(new URL('/index.html', url.origin), context.request);
+      if (path === '/') return context.next();
+      const req = new Request(new URL('/', url.origin), context.request);
       return context.env.ASSETS.fetch(req);
     }
     return context.next();
@@ -36,7 +39,7 @@
 
   // pages.dev previews / localhost: serve everything normally
   if (path === '/play' || path.startsWith('/play/')) {
-    const req = new Request(new URL('/index.html', url.origin), context.request);
+    const req = new Request(new URL('/', url.origin), context.request);
     return context.env.ASSETS.fetch(req);
   }
   return context.next();
