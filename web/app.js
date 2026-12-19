@@ -235,6 +235,21 @@
   // ── wire anchors with data-route to use the router ─────────────────────
 
   function init() {
+    // Play-shell logo: always go to the marketing landing page.
+    // On play.neonlap.app that is the apex host; locally it is the "/" route.
+    var playBrand = $("#playBrand");
+    if (playBrand) {
+      if (PLAY_HOST) {
+        playBrand.setAttribute("href", "https://neonlap.app/");
+      } else {
+        playBrand.setAttribute("href", "/");
+        playBrand.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          navigate("/");
+        });
+      }
+    }
+
     var links = document.querySelectorAll("[data-route]");
     for (var i = 0; i < links.length; i++) {
       (function (a) {

@@ -727,7 +727,19 @@
       startSignIn(fromFinish, provider);
     });
   }
-  // signIn button wiring removed — app.js handles sign-in via URL and account state.
+  wireSignIn(el.signInBtn, false, "google");
+  wireSignIn(el.discordSignInBtn, false, "discord");
+  wireSignIn(el.finishSignInBtn, true, "google");
+  wireSignIn(el.finishDiscordSignInBtn, true, "discord");
+  if (el.signOutBtn) el.signOutBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    if (!Api) return;
+    var pending = Api.logout(); // reads the token synchronously before we clear it
+    Api.clearSession();
+    sessionUser = null; offlineProfile = false;
+    renderAccount();
+    pending.catch(function () {});
+  });
 
   // ---------- online/offline: account- en submitstatus bijwerken ----------
   // Bij terugkomen online: profiel opnieuw ophalen en een mislukte
