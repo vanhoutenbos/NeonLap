@@ -1042,7 +1042,7 @@
   function isRaceRoute() {
     var p = location.pathname || "/";
     if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
-    return p === "/play/race";
+    return p === "/play/race" || p === "/race";
   }
   function setPressed(v) { pressed = v; }
   function setDayNavLocked(locked) {

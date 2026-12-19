@@ -19,6 +19,27 @@
 
   // Route → list of DOM selectors to show for that route.
   // Every known container is hidden first; only the active route's containers show.
+  var PLAY_HOST = (location.hostname || "").toLowerCase() === "play.neonlap.app";
+
+  function normalizePath(path) {
+    if (!path) return "/";
+    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+    if (PLAY_HOST) {
+      if (path === "/" || path === "/play") return "/play";
+      if (path.indexOf("/play/") === 0) return path; // legacy /play/race
+      // clean paths on play host: /race -> /play/race
+      return "/play" + path;
+    }
+    return path;
+  }
+
+  function displayPath(route) {
+    if (!PLAY_HOST) return route;
+    if (route === "/play") return "/";
+    if (route.indexOf("/play/") === 0) return route.slice("/play".length); // /play/race -> /race
+    return route;
+  }
+
   var ROUTE_SCREENS = {
     "/": ["#view-landing"],
     "/play": ["#screen-tracks", "#play-shell"],
@@ -54,9 +75,7 @@
 
   // Determine the current route from the URL (exact or prefix match).
   function currentRoute() {
-    var path = location.pathname || "/";
-    // normalize trailing slash (except root)
-    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+    var path = normalizePath(location.pathname || "/");
     var best = "/";
     var keys = Object.keys(ROUTE_SCREENS);
     for (var i = 0; i < keys.length; i++) {
@@ -111,10 +130,12 @@
   }
 
   function navigate(to) {
+    var route = normalizePath(to);
+    var url = displayPath(route);
     if (history.pushState) {
-      history.pushState(null, null, to);
+      history.pushState(null, null, url);
     } else {
-      location.hash = to;
+      location.hash = url;
     }
     routeChanged();
   }
