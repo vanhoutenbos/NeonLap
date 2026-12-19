@@ -1,16 +1,15 @@
 ﻿export async function onRequest(context) {
   const url = new URL(context.request.url);
-  const host = url.hostname.toLowerCase();
-  const path = url.pathname;
+  const host = (url.hostname || '').toLowerCase().replace(/\.$/, '');
 
   // play.neonlap.app => game app
   if (host === 'play.neonlap.app') {
-    if (path === '/' || path === '') {
+    if (url.pathname === '/' || url.pathname === '') {
       url.pathname = '/play';
       return Response.redirect(url.toString(), 302);
     }
     // SPA fallback for play routes
-    if (path === '/play' || path.startsWith('/play/')) {
+    if (url.pathname === '/play' || url.pathname.startsWith('/play/')) {
       const req = new Request(new URL('/index.html', url.origin), context.request);
       return context.env.ASSETS.fetch(req);
     }
@@ -19,20 +18,16 @@
 
   // apex/www => landing/marketing site
   if (host === 'neonlap.app' || host === 'www.neonlap.app') {
-    if (path === '/play' || path.startsWith('/play/')) {
+    if (url.pathname === '/play' || url.pathname.startsWith('/play/')) {
       const target = new URL(url.toString());
       target.hostname = 'play.neonlap.app';
       return Response.redirect(target.toString(), 302);
-    }
-    // keep landing SPA-safe if needed
-    if (path !== '/' && !path.includes('.')) {
-      // let static assets/known files 404 normally; only root is landing
     }
     return context.next();
   }
 
   // pages.dev previews / localhost: serve everything normally
-  if (path === '/play' || path.startsWith('/play/')) {
+  if (url.pathname === '/play' || url.pathname.startsWith('/play/')) {
     const req = new Request(new URL('/index.html', url.origin), context.request);
     return context.env.ASSETS.fetch(req);
   }
