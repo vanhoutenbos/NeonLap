@@ -1,6 +1,6 @@
-﻿/* Neon Lap service worker â€” cache-first voor de game-shell, tracks worden
+/* Neon Lap service worker — cache-first voor de game-shell, tracks worden
    runtime gecached. Bump CACHE_VERSION bij elke release. */
-var CACHE_VERSION = "neonlap-v34";
+var CACHE_VERSION = "neonlap-v35";
 var CORE = [
   "./",
   "index.html",
@@ -16,7 +16,7 @@ var CORE = [
   "clip.js",
   "car-design.js",
   // Scorebord + juridische pagina's: optioneel (bestanden komen van een
-  // andere module/agent) â€” cache.add vangt ontbreken netjes op.
+  // andere module/agent) — cache.add vangt ontbreken netjes op.
   "leaderboard.js",
   "leaderboard.css",
   "legal/privacy.html",
