@@ -565,6 +565,7 @@
   // Keep pointer/touch/mouse/click events inside the modal from reaching the
   // game's window-level input handlers (which would otherwise start a race).
   function onOverlayBlock(ev) {
+    if (ui && ui.embedded) return;
     ev.stopPropagation();
   }
 
@@ -574,6 +575,7 @@
   }
 
   function onOverlayKeyDown(ev) {
+    if (ui && ui.embedded) return;
     var key = ev.key;
     if (key === "Escape" || key === "Esc" || ev.keyCode === 27) {
       if (ev.cancelable) ev.preventDefault();
@@ -597,6 +599,7 @@
 
   // Fallbacks for the case where focus is outside the dialog while it is open.
   function onDocKeyDownCapture(ev) {
+    if (ui && ui.embedded) return;
     if (ui && ui.overlay.contains(ev.target)) return; // overlay handler takes over
     var key = ev.key;
     if (key === "Escape" || key === "Esc" || ev.keyCode === 27) {
@@ -620,12 +623,14 @@
   }
 
   function onDocKeyUpCapture(ev) {
+    if (ui && ui.embedded) return;
     if (ui && ui.overlay.contains(ev.target)) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     ev.stopPropagation();
   }
 
   function onDocPointerDownCapture(ev) {
+    if (ui && ui.embedded) return;
     if (ui && ui.overlay.contains(ev.target)) return;
     ev.stopPropagation();
     if (ev.cancelable) ev.preventDefault();
@@ -654,19 +659,26 @@
   // ---------- DOM construction (lazy, once) ----------
 
   function build() {
-    var host = doc.body || doc.documentElement;
+    var mount = doc.getElementById("leaderboardMount");
+    var embedded = !!mount;
+    var host = mount || doc.body || doc.documentElement;
 
     // Never leave a duplicate overlay behind (e.g. if a previous instance or
     // test injected #lb-overlay without our cached refs).
     var existing = doc.getElementById(OVERLAY_ID);
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
 
-    var overlay = makeEl("div", "lb-overlay");
+    var overlay = makeEl("div", embedded ? "lb-overlay lb-embedded" : "lb-overlay");
     overlay.id = OVERLAY_ID;
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-labelledby", "lb-title");
-    overlay.setAttribute("aria-describedby", "lb-note");
+    if (!embedded) {
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "lb-title");
+      overlay.setAttribute("aria-describedby", "lb-note");
+    } else {
+      overlay.setAttribute("role", "region");
+      overlay.setAttribute("aria-label", t("leaderboard", "Leaderboard"));
+    }
     overlay.hidden = true;
 
     var panel = makeEl("div", "lb-panel");
@@ -688,6 +700,7 @@
     closeBtn.id = "lb-close";
     closeBtn.setAttribute("aria-label", t("lbClose", "Close leaderboard"));
     closeBtn.title = t("lbClose", "Close leaderboard");
+    if (embedded) { closeBtn.hidden = true; closeBtn.setAttribute("aria-hidden", "true"); closeBtn.tabIndex = -1; }
     closeBtn.addEventListener("click", function (ev) {
       if (ev) {
         if (ev.cancelable) ev.preventDefault();
@@ -733,9 +746,11 @@
     panel.appendChild(foot);
     overlay.appendChild(panel);
 
-    overlay.addEventListener("click", function (ev) {
-      if (ev.target === overlay) close();
-    });
+    if (!embedded) {
+      overlay.addEventListener("click", function (ev) {
+        if (ev.target === overlay) close();
+      });
+    }
 
     host.appendChild(overlay);
 
@@ -747,14 +762,19 @@
       body: body,
       footNote: footNote,
       refreshBtn: refreshBtn,
-      closeBtn: closeBtn
+      closeBtn: closeBtn,
+      embedded: embedded
     };
     return ui;
   }
 
   function ensureBuild() {
-    var host = doc.body || doc.documentElement;
-    if (ui && ui.overlay && ui.overlay.parentNode === host) return ui;
+    var mount = doc.getElementById("leaderboardMount");
+    var host = mount || doc.body || doc.documentElement;
+    if (ui && ui.overlay && ui.overlay.parentNode === host) {
+      ui.embedded = !!mount;
+      return ui;
+    }
     if (ui) {
       removeActiveListeners();
       state.open = false;
@@ -783,19 +803,21 @@
     state.error = null;
     state.status = "loading";
 
-    var host = doc.body || doc.documentElement;
+    var mount = doc.getElementById("leaderboardMount");
+    var host = mount || doc.body || doc.documentElement;
     if (ui.overlay.parentNode !== host) host.appendChild(ui.overlay);
     ui.overlay.hidden = false;
     if (ui.body) ui.body.scrollTop = 0;
 
-    if (!wasOpen) bindActiveListeners();
+    if (!wasOpen && !ui.embedded) bindActiveListeners();
     var request = load();
-    if (!wasOpen) focusPanel();
-    else ensureFocusInDialog();
+    if (!wasOpen && !ui.embedded) focusPanel();
+    else if (!ui.embedded) ensureFocusInDialog();
     return request;
   }
 
-  function close() {
+  function close(opts) {
+    var silent = !!(opts && opts.silent);
     var wasOpen = state.open;
     state.seq += 1; // invalidate in-flight responses
     state.open = false;
@@ -805,7 +827,7 @@
     removeActiveListeners();
 
     if (ui && ui.overlay) {
-      if (doc.activeElement && ui.overlay.contains(doc.activeElement)) {
+      if (!ui.embedded && doc.activeElement && ui.overlay.contains(doc.activeElement)) {
         try { doc.activeElement.blur(); } catch (e) {}
       }
       ui.overlay.hidden = true;
@@ -818,11 +840,13 @@
 
     var target = state.lastFocus;
     state.lastFocus = null;
-    if (target && target !== doc.body && typeof target.focus === "function" && !target.disabled &&
+    if (!silent && !ui.embedded && target && target !== doc.body && typeof target.focus === "function" && !target.disabled &&
         doc.documentElement && doc.documentElement.contains(target)) {
       focusEl(target);
     }
-    try { global.dispatchEvent(new CustomEvent("neonlap:leaderboard-closed")); } catch (e) {}
+    if (!silent) {
+      try { global.dispatchEvent(new CustomEvent("neonlap:leaderboard-closed")); } catch (e) {}
+    }
   }
 
   function isOpen() {

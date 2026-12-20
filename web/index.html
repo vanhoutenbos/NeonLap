@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=33">
-<link rel="stylesheet" href="/leaderboard.css?v=33">
+<link rel="stylesheet" href="/style.css?v=34">
+<link rel="stylesheet" href="/leaderboard.css?v=34">
 </head>
 <body>
 
@@ -186,7 +186,7 @@
     <!-- RESULTS (/play/results) -->
     <section id="screen-results" class="screen" hidden>
       <div class="screen-head">
-        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">â†</button>
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
         <div class="screen-head-title">
           <span id="resultsKicker" class="kicker cyan" data-i18n="resultsRunComplete">RUN COMPLETE</span>
           <span id="resultsTrack" class="sub">â€”</span>
@@ -270,7 +270,7 @@
     <!-- PROFILE (/play/profile) -->
     <section id="screen-profile" class="screen">
       <div class="screen-head">
-        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">â†</button>
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
         <div class="screen-head-title">
           <span class="kicker cyan" data-i18n="profileSection">PROFILE</span>
           <span id="profileName" class="sub">â€”</span>
@@ -319,7 +319,7 @@
     <!-- SETTINGS (/play/settings) -->
     <section id="screen-settings" class="screen" hidden>
       <div class="screen-head">
-        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">â†</button>
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
         <div class="screen-head-title">
           <span class="kicker cyan" data-i18n="settingsSection">SETTINGS</span>
         </div>
@@ -350,13 +350,25 @@
     <!-- PRACTICE (/play/practice) -->
     <section id="screen-practice" class="screen" hidden>
       <div class="screen-head">
-        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">â†</button>
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
         <div class="screen-head-title">
           <span class="kicker cyan" data-i18n="practiceTitle">PRACTICE</span>
           <span class="sub" data-i18n="practiceSub">Pick any track. Only today's daily track counts for the leaderboard.</span>
         </div>
       </div>
       <div id="testList" class="practice-list"></div>
+    </section>
+
+    <!-- LEADERBOARD (/play/leaderboard) -->
+    <section id="screen-leaderboard" class="screen" hidden>
+      <div class="screen-head">
+        <button type="button" class="iconbtn backbtn" data-back data-i18n-aria="backAria" aria-label="Back">←</button>
+        <div class="screen-head-title">
+          <span class="kicker cyan" data-i18n="navRanks">RANKS</span>
+          <span class="sub" data-i18n="leaderboard">Leaderboard</span>
+        </div>
+      </div>
+      <div id="leaderboardMount" class="leaderboard-mount"></div>
     </section>
 
   </main>
@@ -495,7 +507,9 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=33"></script>
-<script src="/app.js?v=33"></script>
+<script src="/game.js?v=34"></script>
+<script src="/app.js?v=34"></script>
 </body>
 </html>
+
+

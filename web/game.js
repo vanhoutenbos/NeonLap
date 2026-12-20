@@ -1361,38 +1361,7 @@
       card.appendChild(cv); card.appendChild(nm); card.appendChild(rq); card.appendChild(btn);
       el.carGrid.appendChild(card);
     });
-    customCars.forEach(function (car) {
-      var selected = currentCarId() === car.id;
-      var card = document.createElement("div");
-      card.className = "carcard" + (selected ? " selected" : "");
-      var cv = document.createElement("canvas");
-      cv.width = 280; cv.height = 150;
-      drawCarShape(cv.getContext("2d"), 140, 78, 0, car.color, 1, 7.5, false, false, car.id, car.glow);
-      var nm = document.createElement("div"); nm.className = "carname"; nm.textContent = car.name;
-      var rq = document.createElement("div"); rq.className = "carreq";
-      rq.textContent = (car.community ? "🌍 " + t("communityBadge") : "✏️ " + t("customBadge")) + (car.by ? " · " + car.by : "");
-      var btn = document.createElement("button"); btn.className = "carbtn";
-      if (selected) { btn.textContent = "✓ " + t("carSelected"); btn.disabled = true; }
-      else {
-        btn.textContent = t("carSelect");
-        btn.addEventListener("click", function () { btn.blur(); wallet.car = car.id; saveWallet(); updateGarageBtn(); renderStore(); beep(660, 0.09, "sine", 0, 0.1); });
-      }
-      var del = document.createElement("button"); del.className = "carbtn"; del.textContent = "🗑 " + t("deleteCar");
-      del.addEventListener("click", function () {
-        customCars = customCars.filter(function (d) { return d.id !== car.id; });
-        saveCustomCars();
-        if (wallet.car === car.id) { wallet.car = "arrow"; saveWallet(); }
-        updateGarageBtn(); renderStore();
-      });
-      card.appendChild(cv); card.appendChild(nm); card.appendChild(rq); card.appendChild(btn); card.appendChild(del);
-      el.carGrid.appendChild(card);
-    });
-    var dcard = document.createElement("div"); dcard.className = "carcard";
-    var dnm = document.createElement("div"); dnm.className = "carname"; dnm.textContent = "✏️";
-    var dbtn = document.createElement("button"); dbtn.className = "carbtn buyable"; dbtn.textContent = t("designOpen");
-    dbtn.addEventListener("click", function () { dbtn.blur(); openDesigner(); });
-    dcard.appendChild(dnm); dcard.appendChild(dbtn);
-    el.carGrid.appendChild(dcard);
+    // Custom car designer entry point intentionally hidden until purchase flow is ready.
   }
   function openStore() {
     storeOpen = true;

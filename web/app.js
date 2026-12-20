@@ -45,7 +45,7 @@
     "/play": ["#screen-tracks", "#play-shell"],
     "/play/race": ["#race-view"],
     "/play/results": ["#screen-results", "#play-shell"],
-    "/play/leaderboard": ["#screen-tracks", "#play-shell"],
+    "/play/leaderboard": ["#screen-leaderboard", "#play-shell"],
     "/play/garage": ["#screen-garage", "#play-shell"],
     "/play/profile": ["#screen-profile", "#play-shell"],
     "/play/settings": ["#screen-settings", "#play-shell"],
@@ -100,15 +100,14 @@
     (ROUTE_SCREENS[route] || []).forEach(function (sel) { show(sel); });
     try { window.dispatchEvent(new CustomEvent("neonlap:route", { detail: { route: route } })); } catch (e) {}
 
-    // Leaderboard is a modal managed by leaderboard.js (creates its own #lb-overlay)
+    // Leaderboard is an in-screen view.
     if (route === "/play/leaderboard") {
       if (window.NeonLeaderboard && typeof window.NeonLeaderboard.open === "function") {
-        // Open for today's track context; game.js will refresh with actual day via event if needed.
         window.NeonLeaderboard.open();
       }
     } else {
       if (window.NeonLeaderboard && typeof window.NeonLeaderboard.close === "function" && window.NeonLeaderboard.isOpen && window.NeonLeaderboard.isOpen()) {
-        window.NeonLeaderboard.close();
+        window.NeonLeaderboard.close({ silent: true });
       }
     }
 
@@ -212,8 +211,7 @@
     if (trackEl) trackEl.textContent = d.trackId ? String(d.trackId).toUpperCase() : "—";
   });
 
-  // Closing the leaderboard modal from its own buttons/Escape should leave the
-  // /play/leaderboard route so the Tracks hub and bottom nav stay in sync.
+  // Closing the leaderboard screen from its own close/Escape should return to tracks.
   window.addEventListener("neonlap:leaderboard-closed", function () {
     if (currentRoute() === "/play/leaderboard") navigate("/play");
   });
