@@ -100,13 +100,20 @@ node scripts/seed_tracks.js --apply=remote
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npm run deploy                             # Worker API
-
-npx wrangler pages deploy ../web --project-name=neon-lap
-# optional challenge-link landing page:
-npx wrangler pages deploy ./pages --project-name=neon-lap-landing
 ```
 
-Before deploying the web app, bump `CACHE_VERSION` in `web/sw.js`. Point your
+Web app (Cloudflare Pages project `neonlap-frontend`). Run this **inside `web/`**
+so `web/functions/_middleware.js` (host-based redirects/SPA routing) is bundled,
+and use `--branch=production` so the custom domains (`neonlap.app`,
+`play.neonlap.app`) actually update — `--branch=main` only creates a preview:
+
+```powershell
+cd web
+npx wrangler pages deploy . --project-name=neonlap-frontend --branch=production
+```
+
+Before deploying the web app, bump `CACHE_VERSION` in `web/sw.js` (and the
+`?v=` asset tags in `web/index.html`). Point your
 Worker route/custom domain and the Pages custom domain at the right DNS names,
 and list both origins in `ALLOWED_RETURN_ORIGINS` (and `WEB_APP_ORIGIN`) so the
 OAuth `return_to` is accepted. Register the exact
