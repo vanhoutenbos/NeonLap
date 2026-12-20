@@ -30,6 +30,8 @@
     pauseLangSelect: document.getElementById("pauseLangSelect"),
     soundBtn: document.getElementById("soundBtn"),
     pauseSoundBtn: document.getElementById("pauseSoundBtn"),
+    soundVolume: document.getElementById("soundVolume"),
+    pauseSoundVolume: document.getElementById("pauseSoundVolume"),
     sectorLabel: document.getElementById("sectorLabel"),
     sectorCells: Array.prototype.slice.call(document.querySelectorAll("#sectorStrip .sector-cell")),
     sectorTimes: [document.getElementById("sectorTime0"), document.getElementById("sectorTime1"), document.getElementById("sectorTime2")],
@@ -108,6 +110,8 @@
   var audioCtx = null;
   var soundOn = true;
   try { soundOn = localStorage.getItem("neonlap_sound") !== "off"; } catch (e) {}
+  var soundVolume = 100;
+  try { soundVolume = Math.max(0, Math.min(100, Number(localStorage.getItem("neonlap_sound_volume") || 100))); } catch (e) {}
 
   function fmtTime(sec) {
     if (sec == null || !isFinite(sec)) return "--:--.--";
@@ -266,6 +270,11 @@
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
+      if (!masterGain) {
+        masterGain = audioCtx.createGain();
+        masterGain.connect(audioCtx.destination);
+      }
+      masterGain.gain.value = soundVolume / 100;
       return audioCtx;
     } catch (e) { return null; }
   }
@@ -278,7 +287,7 @@
       osc.type = type || "sine"; osc.frequency.value = freq;
       g.gain.setValueAtTime(vol || 0.1, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-      osc.connect(g); g.connect(ac.destination);
+      osc.connect(g); g.connect(masterGain);
       osc.start(t0); osc.stop(t0 + dur + 0.02);
     } catch (e) {}
   }
@@ -286,7 +295,7 @@
   // Eén kale zaagtand klonk eentonig. Nu: toerental dat per versnelling
   // oploopt en bij elke shift even inzakt, een sub-oscillator een octaaf
   // lager voor body, en een filter dat meebeweegt met gas/rem.
-  var engineOsc = null, engineOsc2 = null, engineGain = null, engineFilter = null, engineLfo = null, engineLfoGain = null;
+  var engineOsc = null, engineOsc2 = null, engineGain = null, engineFilter = null, engineLfo = null, engineLfoGain = null, masterGain = null;
   function startEngineAudio() {
     var ac = ensureAudio();
     if (!ac || engineOsc) return;
@@ -310,7 +319,7 @@
       engineLfoGain.gain.value = 55;
       engineLfo.connect(engineLfoGain); engineLfoGain.connect(engineFilter.frequency);
       engineOsc.connect(engineFilter); engineOsc2.connect(engineFilter);
-      engineFilter.connect(engineGain); engineGain.connect(ac.destination);
+      engineFilter.connect(engineGain); engineGain.connect(masterGain);
       engineOsc.start(); engineOsc2.start(); engineLfo.start();
     } catch (e) { engineOsc = null; engineOsc2 = null; engineGain = null; engineFilter = null; engineLfo = null; engineLfoGain = null; }
   }
@@ -433,7 +442,7 @@
       if (!musicGain) {
         musicGain = ac.createGain();
         musicGain.gain.value = 0;
-        musicGain.connect(ac.destination);
+        musicGain.connect(masterGain);
         var len = Math.floor(ac.sampleRate * 0.08), buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
         for (var i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
         musicNoiseBuf = buf;
@@ -452,6 +461,9 @@
       btn.textContent = soundOn ? "🔊" : "🔇";
       btn.title = label;
       btn.setAttribute("aria-label", label);
+    });
+    [el.soundVolume, el.pauseSoundVolume].forEach(function (s) {
+      if (s) { s.disabled = !soundOn; if (soundOn) s.value = soundVolume; }
     });
   }
 
@@ -1515,6 +1527,18 @@
       toggleSound();
     });
   });
+  [el.soundVolume, el.pauseSoundVolume].forEach(function (s) {
+    if (!s) return;
+    s.value = soundVolume;
+    s.addEventListener("input", function () {
+      soundVolume = Math.max(0, Math.min(100, Number(s.value)));
+      try { localStorage.setItem("neonlap_sound_volume", String(soundVolume)); } catch (e) {}
+      if (masterGain) masterGain.gain.value = soundVolume / 100;
+      [el.soundVolume, el.pauseSoundVolume].forEach(function (o) {
+        if (o && o !== s) o.value = soundVolume;
+      });
+    });
+  });
 
   // ---------- track-testpaneel: elke library-track direct proberen ----------
   function segIntersectPt(a, b, c, d) {
@@ -2375,6 +2399,13 @@
       try { localStorage.setItem("neonlap_ghost_source", ghostSource); } catch (e) {}
       renderGhostToggle();
     },
+    setSoundVolume: function (vol) {
+      soundVolume = Math.max(0, Math.min(100, Number(vol)));
+      try { localStorage.setItem("neonlap_sound_volume", String(soundVolume)); } catch (e) {}
+      if (masterGain) masterGain.gain.value = soundVolume / 100;
+      [el.soundVolume, el.pauseSoundVolume].forEach(function (s) { if (s) s.value = soundVolume; });
+    },
+    getSoundVolume: function () { return soundVolume; },
     getFinishData: finishData,
     dispatchFinish: function () { renderFinishText(); },
     state: function () {

@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=40">
-<link rel="stylesheet" href="/leaderboard.css?v=40">
+<link rel="stylesheet" href="/style.css?v=41">
+<link rel="stylesheet" href="/leaderboard.css?v=41">
 </head>
 <body>
 
@@ -334,6 +334,10 @@
           <span data-i18n="sound">Sound</span>
           <button id="soundBtn" type="button" class="toggle-btn" aria-label="Sound on" title="Sound on">🔊</button>
         </div>
+        <div class="setting-row">
+          <span data-i18n="volume">Volume</span>
+          <input type="range" id="soundVolume" min="0" max="100" value="100" class="volume-slider" aria-label="Volume">
+        </div>
       </section>
 
       <section class="card">
@@ -453,6 +457,10 @@
           <span data-i18n="sound">Sound</span>
           <button id="pauseSoundBtn" type="button" class="toggle-btn" aria-label="Sound on" title="Sound on">🔊</button>
         </div>
+        <div class="setting-row">
+          <span data-i18n="volume">Volume</span>
+          <input type="range" id="pauseSoundVolume" min="0" max="100" value="100" class="volume-slider" aria-label="Volume">
+        </div>
       </div>
     </div>
   </div>
@@ -509,7 +517,7 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=40"></script>
-<script src="/app.js?v=40"></script>
+<script src="/game.js?v=41"></script>
+<script src="/app.js?v=41"></script>
 </body>
 </html>

@@ -454,6 +454,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .setting-row:last-child{border-bottom:none}
 .select{background:#0f1832;color:var(--text);border:1px solid #35508f;border-radius:10px;padding:10px 12px;font:inherit;min-width:140px}
 .toggle-btn{min-width:52px;padding:10px 14px;border-radius:10px;border:1px solid #35508f;background:#121a33;font-size:18px}
+.volume-slider{width:110px;height:6px;border-radius:3px;background:#1f2d52;appearance:none;outline:none;accent-color:#00ffcc}
+.volume-slider::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:#00ffcc;cursor:pointer}
+.volume-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#00ffcc;cursor:pointer;border:none}
 .practice-list{display:flex;flex-direction:column;gap:10px}
 .practice-item{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:14px;border:1px solid #24345f;background:rgba(13,20,42,.7)}
 
