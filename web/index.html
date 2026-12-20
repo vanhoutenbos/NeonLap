@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=43">
-<link rel="stylesheet" href="/leaderboard.css?v=43">
+<link rel="stylesheet" href="/style.css?v=44">
+<link rel="stylesheet" href="/leaderboard.css?v=44">
 </head>
 <body>
 
@@ -96,12 +96,23 @@
     </div>
   </section>
 
+  <section class="landing-section community-section">
+    <div class="community-card">
+      <p class="kicker" data-i18n="communityBadge">COMMUNITY</p>
+      <h2 class="community-title" data-i18n="communityTitle">Join the Neon Lap community</h2>
+      <p class="community-body" data-i18n="communityBody">Share your best runs, challenge other players, and get updates on new tracks and features.</p>
+      <a class="btn primary" href="https://discord.gg/39aWUgJNq8" target="_blank" rel="noopener noreferrer" data-i18n="joinDiscord">Join Discord</a>
+    </div>
+  </section>
+
   <footer class="landing-footer">
     <span data-i18n="landingFooterNote">Free to play in your browser · 13+</span>
     <nav class="legal-links" aria-label="Legal">
       <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
       <span aria-hidden="true">·</span>
       <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://discord.gg/39aWUgJNq8" target="_blank" rel="noopener noreferrer">Discord</a>
       <span aria-hidden="true">·</span>
       <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a>
     </nav>
@@ -244,6 +255,11 @@
           <button type="button" id="resultsMenuBtn" class="btn" data-i18n="resultsMenu">Track Menu</button>
         </div>
       </div>
+
+      <div class="community-callout">
+        <p class="community-callout-text" data-i18n="communityCallout">Got a fast time? Share it in the Neon Lap community.</p>
+        <a class="btn small" href="https://discord.gg/39aWUgJNq8" target="_blank" rel="noopener noreferrer" data-i18n="joinDiscord">Join Discord</a>
+      </div>
     </section>
 
     <!-- GARAGE (/play/garage) -->
@@ -337,6 +353,14 @@
         <div class="setting-row">
           <span data-i18n="volume">Volume</span>
           <input type="range" id="soundVolume" min="0" max="100" value="100" class="volume-slider" aria-label="Volume">
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title" data-i18n="communityBadge">COMMUNITY</div>
+        <p class="sub" data-i18n="communityBody">Share your best runs, challenge other players, and get updates on new tracks and features.</p>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn primary small" href="https://discord.gg/39aWUgJNq8" target="_blank" rel="noopener noreferrer" data-i18n="joinDiscord">Join Discord</a>
         </div>
       </section>
 
@@ -517,7 +541,7 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=43"></script>
-<script src="/app.js?v=43"></script>
+<script src="/game.js?v=44"></script>
+<script src="/app.js?v=44"></script>
 </body>
 </html>
