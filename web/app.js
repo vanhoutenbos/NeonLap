@@ -138,6 +138,13 @@
 
   function navigate(to) {
     var route = normalizePath(to);
+    // On the marketing host, play routes live on play.neonlap.app — use a real
+    // navigation so we don't end up stuck on neonlap.app/play when redirects fail.
+    var host = (location.hostname || "").toLowerCase();
+    if ((host === "neonlap.app" || host === "www.neonlap.app") && route.indexOf("/play") === 0) {
+      location.href = "https://play.neonlap.app" + displayPath(route) + (location.search || "");
+      return;
+    }
     // Preserve local dev overrides such as ?api=prod / ?dev=1 across SPA navigation.
     var url = displayPath(route) + (location.search || "");
     if (history.pushState) {
@@ -479,7 +486,7 @@
 
   // Landing page special: the small "Play" button navigates to /play
   function initLanding() {
-    var playBtn = document.querySelector('a.btn.primary.small[href="/play"]');
+    var playBtn = document.querySelector('a.btn.primary.small[data-route="/play"]');
     if (playBtn) {
       playBtn.addEventListener("click", function (ev) {
         ev.preventDefault();
