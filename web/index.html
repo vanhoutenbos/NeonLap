@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=39">
-<link rel="stylesheet" href="/leaderboard.css?v=39">
+<link rel="stylesheet" href="/style.css?v=40">
+<link rel="stylesheet" href="/leaderboard.css?v=40">
 </head>
 <body>
 
@@ -398,7 +398,7 @@
   <!-- HUD -->
   <div id="hud">
     <div class="hud-top">
-      <div class="hud-left">
+      <div class="hud-left-col">
         <button id="pauseBtn" type="button" class="hud-iconbtn" data-i18n-aria="pauseAria" aria-label="Pause">&#9208;</button>
         <div id="sectorStrip" class="sector-strip" data-i18n-aria="telemetryAria" aria-label="Sector telemetry">
           <div class="sector-cell" data-sector="0"><span class="sector-k">S1</span><span class="sector-t num" id="sectorTime0">—</span><span class="sector-d num" id="sectorDelta0"></span></div>
@@ -406,13 +406,15 @@
           <div class="sector-cell" data-sector="2"><span class="sector-k">S3</span><span class="sector-t num" id="sectorTime2">—</span><span class="sector-d num" id="sectorDelta2"></span></div>
         </div>
       </div>
-      <div id="topcenter">
+      <div class="hud-center">
         <div id="timerLabel" class="timer num">0:00.00</div>
         <div id="deltaLabel" class="delta none">--.--</div>
         <div id="brakeWarn" data-i18n="brake">BRAKE!</div>
         <div id="sectorLabel"></div>
       </div>
-      <div id="pbpill" class="pill">PB —</div>
+      <div class="hud-right">
+        <div id="pbpill" class="pill">PB —</div>
+      </div>
     </div>
   </div>
 
@@ -507,7 +509,7 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=39"></script>
-<script src="/app.js?v=39"></script>
+<script src="/game.js?v=40"></script>
+<script src="/app.js?v=40"></script>
 </body>
 </html>
