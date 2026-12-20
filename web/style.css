@@ -470,39 +470,45 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .race-view{position:fixed;inset:0;background:#050816;z-index:20;touch-action:none;overflow:hidden}
 .race-view[hidden]{display:none !important}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;z-index:10;pointer-events:none}
-.hud-top{display:flex;flex-direction:column;gap:14px;width:100%;align-items:stretch}
-.hud-left-col{display:flex;flex-direction:column;gap:10px;align-items:flex-start;pointer-events:auto;width:100%}
-.hud-center{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:100%;text-align:center}
-.hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto;width:100%;text-align:right}
-.sector-strip{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
-.sector-cell{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px}
-
-/* Desktop: spread the HUD across the screen — time+delta centered, PB right, sectors stacked on the left */
-@media (min-width: 700px){
-  #hud{padding-left:34px;padding-right:34px}
-  .hud-top{flex-direction:row;align-items:flex-start}
-  .hud-left-col{width:auto}
-  .hud-center{width:auto}
-  .hud-right{width:auto}
-  #timerLabel{font-size:58px}
-  .sector-cell{width:150px}
-}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;z-index:10;pointer-events:none}
+.hud-top{display:grid;grid-template-columns:minmax(110px,180px) 1fr minmax(110px,180px);align-items:start;gap:12px;width:100%}
+.hud-left-col{display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none;min-width:0}
+.hud-left-col .hud-iconbtn{pointer-events:auto}
+.hud-center{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-align:center;min-width:0}
+.hud-right{display:flex;justify-content:flex-end;align-items:flex-start;pointer-events:none;min-width:0}
 .hud-iconbtn{pointer-events:auto;width:44px;height:44px;border-radius:10px;border:1px solid #31436f;background:rgba(10,16,34,.72);color:#eaf6ff;font-size:18px;font-weight:900;backdrop-filter:blur(4px)}
+.hud-center .timer{font-size:clamp(28px,5vw,48px);font-weight:900;letter-spacing:.04em;color:rgba(240,250,255,.96);margin-top:0}
+.hud-center .delta{font-size:16px;font-weight:800;margin-top:2px;line-height:1}
 .delta{font-size:clamp(28px,6.5vw,52px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 18px currentColor;color:#8dffb0}
 .delta.slow{color:#ff6b7a}.delta.onpace{color:#ffd23e}.delta.none{color:rgba(220,240,255,.35);text-shadow:none}
 .timer{font-size:17px;font-weight:700;letter-spacing:.08em;color:rgba(230,245,255,.9);font-variant-numeric:tabular-nums;margin-top:2px}
-#pbpill{pointer-events:none;align-self:start;background:rgba(8,12,28,.72);border:1px solid rgba(140,220,255,.25);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800;letter-spacing:.08em;backdrop-filter:blur(4px)}
+#pbpill{pointer-events:none;background:rgba(8,12,28,.72);border:1px solid rgba(140,220,255,.25);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800;letter-spacing:.08em;backdrop-filter:blur(4px);white-space:nowrap}
 #brakeWarn{display:none;margin-top:6px;font-size:20px;font-weight:900;letter-spacing:.15em;color:#ffd23e;text-shadow:0 0 14px rgba(255,180,0,.9);animation:blink .28s steps(2,start) infinite}
 @keyframes blink{50%{opacity:.25}}
-.sector-strip{margin:10px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:420px;pointer-events:none}
-.sector-cell{background:rgba(8,12,28,.62);border:1px solid rgba(140,220,255,.18);border-radius:10px;padding:8px 6px;text-align:center;backdrop-filter:blur(4px)}
-.sector-k{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;color:#8fa4cb}
-.sector-t{display:block;font-size:16px;font-weight:800;margin-top:2px}
-.sector-d{display:block;font-size:11px;min-height:14px;margin-top:2px;color:#9fb4dc}
+/* Sectors stacked vertically on the left */
+.sector-strip{margin:0;display:flex;flex-direction:column;gap:6px;width:100%;max-width:170px;pointer-events:none}
+.sector-cell{display:flex;align-items:baseline;gap:8px;background:rgba(8,12,28,.62);border:1px solid rgba(140,220,255,.18);border-radius:10px;padding:7px 10px;text-align:left;backdrop-filter:blur(4px)}
+.sector-k{display:inline-block;min-width:20px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#8fa4cb}
+.sector-t{display:inline-block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.sector-d{display:inline-block;font-size:11px;min-height:14px;color:#9fb4dc;margin-left:auto}
 .sector-cell.faster .sector-d,.sector-cell.faster .sector-t{color:var(--good)}
 .sector-cell.slower .sector-d,.sector-cell.slower .sector-t{color:var(--bad)}
-.race-tracklabel{position:absolute;top:calc(env(safe-area-inset-top,0px) + 118px);left:14px;z-index:6;font-size:11px;font-weight:800;letter-spacing:.14em;color:#89a1c8;background:rgba(8,12,28,.5);padding:6px 10px;border-radius:999px;border:1px solid rgba(140,220,255,.12)}
+.race-tracklabel{display:none !important}
+@media (max-width: 700px){
+  .hud-top{grid-template-columns:minmax(92px,130px) 1fr minmax(72px,120px);gap:8px}
+  .sector-strip{max-width:130px}
+  .sector-cell{padding:6px 8px;gap:6px}
+  .sector-t{font-size:12px}
+  .hud-center .timer{font-size:30px}
+  .hud-center .delta{font-size:14px}
+  #pbpill{padding:7px 10px;font-size:11px}
+}
+@media (min-width: 1000px){
+  #hud{padding-left:34px;padding-right:34px}
+  .hud-top{grid-template-columns:220px 1fr 220px}
+  .sector-strip{max-width:190px}
+  .hud-center .timer{font-size:58px}
+}
 #hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 94px);text-align:center;font-size:12px;font-weight:700;letter-spacing:.22em;color:rgba(190,230,255,.55);z-index:5;pointer-events:none;transition:opacity .8s}
 #hint.faded{opacity:0}
 #progressWrap{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:4px;border-radius:2px;background:rgba(160,210,255,.18);z-index:5}
@@ -690,18 +696,4 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   .result-time{font-size:clamp(44px,12vw,72px)}
 }
 /* HUD layout tweak: timer+delta centered, PB right, sectors stacked on the left */
-.hud-center .timer{font-size:clamp(28px,5vw,44px);font-weight:900;letter-spacing:.04em;color:rgba(240,250,255,.96);margin-top:0}
-.hud-center .delta{font-size:16px;font-weight:800;margin-top:4px;line-height:1}
-#pbpill{font-weight:800}
 #raceTrackLabel{display:none !important}
-.hud-left-col .sector-strip{margin:0}
-.hud-left-col .sector-cell{padding:6px 4px;border-radius:8px;background:rgba(8,12,28,.72)}
-.hud-left-col .sector-k{font-size:9px}
-.hud-left-col .sector-t{font-size:12px}
-.hud-left-col .sector-d{font-size:10px;min-height:12px}
-@media (max-width: 640px){
-  .hud-center .timer{font-size:28px}
-  .hud-center .delta{font-size:14px}
-  .hud-left-col .sector-cell{padding:5px 2px}
-  .hud-left-col .sector-t{font-size:11px}
-}
