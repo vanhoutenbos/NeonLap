@@ -283,13 +283,14 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
 
 - [ ] **A1-A3 / C2-C3 / C5 / P3 [MVP] Backend foundation + server re-sim** — code complete, local smoke tests pass. Phone E2E (18 Dec 2026) confirmed: deployed site opens, Google sign-in returns to app, today's server track loads (`w3` wacky). Still needs Discord secrets + deployed origins; confirm `/run-upload` returns `verified` (not only saved/pending).
 - [ ] **B1-B2 / C1 / C5 / P1 [MVP] Guest-first web + Google sign-in + run upload + static road lines** — code complete; phone E2E confirmed guest play, Google sign-in, signed-in run saved, today's track loads, and share-link ghost works. Still needs explicit offline/weak-network phone check + `verified` status confirmation.
-- [ ] **D1 [MVP] Challenge-a-friend link** — phone-confirmed: share link opens the shared ghost without login. Polish left: same-track/day mismatch UX, optional sharer display name above ghost (parked as later polish).
-- [ ] **C4 [MVP] Worldwide leaderboard UI** — `web/leaderboard.js` + `web/leaderboard.css` + start/finish buttons; verified-only list, my rank/You badge, loading/empty/error/retry/guest states, localized states. Needs deploy + phone QA against live `/leaderboard`.
-- [ ] **B3 [MVP] Discord sign-in** — Worker `POST /auth/discord` + `GET /auth/discord/callback`, `DISCORD_CLIENT_ID/SECRET` config, web buttons + `NeonApi.login("discord")`, locales. Needs Discord app credentials + redirect URI and deploy test. Note: creates a separate provider user (no cross-provider account linking yet).
-- [ ] **E3 [MVP] HUD/UX clarity pass** — guest/signed-in/offline/submitting/verified/pending/rejected/not-submitted states, online auto-retry of network-failed upload, aria-live statuses, leaderboard input guards; needs phone QA.
-- [ ] **H3 [MVP] Legal/compliance minimum (MVP pages)** — `web/legal/privacy.html` + `terms.html` + `legal.css`: privacy, terms, 13+ notice, guest local-storage + OAuth/D1 data inventory, deletion/contact email, no live ads/analytics claims. Needs deploy + owner review before store launch (manual deletion/rate-limit cleanup commitments).
-- [ ] **D2 [MVP] Discord community CTA** — not built yet; needs the Discord invite URL.
-- [ ] **F1-F4 [MVP] Ads + consent** — not built yet (needs provider/consent decisions from `PRODUCT_VISION.md`).
+- [x] **D1 [MVP] Challenge-a-friend link** - phone-confirmed: share link opens the shared ghost without login. Polish left (later): same-track/day mismatch UX, optional sharer display name above ghost.
+- [x] **C4 [MVP] Worldwide leaderboard UI** - in-screen leaderboard route (`/play/leaderboard`) live; verified-only list, my rank/You badge, loading/empty/error/retry/guest states. Global position also shown on tracks/results. Confirmed working by owner; keep an eye on phone QA.
+- [x] **B3 [MVP] Discord sign-in** - confirmed working by owner (Worker + web flow). Note: creates a separate provider user (no cross-provider account linking yet).
+- [x] **E3 [MVP] HUD/UX clarity pass** - guest/signed-in/offline/submitting/verified/pending/rejected/not-submitted states, auto-retry, aria-live statuses. HUD layout reworked (time/delta center, PB right, sectors stacked left) and mobile sector width widened (v45). Phone confirm after reload.
+- [ ] **H3 [MVP] Legal/compliance minimum (MVP pages)** - `web/legal/privacy.html` + `terms.html` + `legal.css` live/linked. Needs owner/legal-person review before store launch (and ad/consent updates once ads land). Moved to Sprint 3 for review/closure.
+- [x] **D2 [MVP] Discord community CTA** - live (v44): landing section + footer link + results callout + settings card, Discord invite `https://discord.gg/39aWUgJNq8`.
+- [ ] **F1-F2 [MVP] Ads + placement (web)** - not built yet (needs provider/consent decisions). Moved to Sprint 3.
+- [ ] **E2 [MVP] Track audit + rotation lock** - sim passes; still needs manual phone playtest notes and documented rotation rule / final track selection. Moved to Sprint 3.
 
 ### Sprint 2 live QA check (18 Dec 2026, headless Edge against production)
 
@@ -331,10 +332,11 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
 **Sprint 1 — “Real backend, real scores”**
 A1-A3, B1-B2, C1-C3, C5 (minimal) + P1.
 
-**Sprint 2 — “Public MVP loop”**
-C4, D1-D2, B3, E2-E3, F1-F2, H3 (draft).
+**Sprint 2 - "Public MVP loop"** (mostly done)
+C4 ✅, D1 ✅, D2 ✅, B3 ✅, E3 ✅ (minor HUD tweak shipped v45; phone confirm). Moved to Sprint 3: E2, F1-F2, H3 legal review.
 
-**Sprint 3 — “Store-ready”**
-R2/H1 Capacitor, B4 Apple, F3-F4, H2-H4, polish/QA.
+**Sprint 3 - "Store-ready + carryover"**
+Carryover from Sprint 2: E2 track audit/rotation lock + phone playtest notes, F1 ad placement rules, F2 web ad integration, H3 legal owner review.
+Original Sprint 3: R2/H1 Capacitor, B4 Apple, F3-F4 store ads/consent, H2-H4 store metadata/compliance/analytics, polish/QA.
 
 Release gate: verified worldwide score submit works E2E on phone; guest offline works; ads compliant; legal pages live.
