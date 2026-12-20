@@ -501,13 +501,15 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .sector-cell.slower .sector-d,.sector-cell.slower .sector-t{color:var(--bad)}
 .race-tracklabel{display:none !important}
 @media (max-width: 700px){
-  .hud-top{grid-template-columns:minmax(92px,130px) 1fr minmax(72px,120px);gap:8px}
-  .sector-strip{max-width:130px}
-  .sector-cell{padding:6px 8px;gap:6px}
-  .sector-t{font-size:12px}
-  .hud-center .timer{font-size:30px}
-  .hud-center .delta{font-size:14px}
-  #pbpill{padding:7px 10px;font-size:11px}
+  .hud-top{grid-template-columns:minmax(120px,168px) 1fr minmax(68px,96px);gap:6px}
+  .sector-strip{max-width:168px}
+  .sector-cell{padding:7px 8px;gap:6px}
+  .sector-k{font-size:10px}
+  .sector-t{font-size:13px}
+  .sector-d{font-size:10px}
+  .hud-center .timer{font-size:28px}
+  .hud-center .delta{font-size:13px}
+  #pbpill{padding:6px 8px;font-size:10px}
 }
 @media (min-width: 1000px){
   #hud{padding-left:34px;padding-right:34px}
