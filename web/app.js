@@ -386,8 +386,22 @@
   routeChanged();
   // Clean up stale service-worker registrations and PWA cache entries so that a
   // cache-busting ?cb= request re-serves the fresh web assets.
-  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-  for (const k of await caches.keys()) { await caches.delete(k); }
+  (function cleanupStalePwaCache() {
+    try {
+      var params = new URLSearchParams(location.search || "");
+      if (!params.has("cb") && !params.has("dev")) return;
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { r.unregister(); });
+        }).catch(function () {});
+      }
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
   init();
   initLanding();
 })();

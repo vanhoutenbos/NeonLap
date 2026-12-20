@@ -86,30 +86,44 @@ self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   var isNav = event.request.mode === "navigate";
   event.respondWith(
-    Promise.resolve(caches.match(event.request, { ignoreSearch: true })).then(function (cached) {
+    (function () {
       var network = fetch(event.request).then(function (response) {
         return deRedirect(response).then(function (clean) {
+          // SPA fallback for routed paths (/play/*)
+          if (isNav && (!clean || clean.status === 404)) {
+            return caches.match("index.html", { ignoreSearch: true }).then(function (shell) { return shell || clean; });
+          }
           if (clean && clean.ok && !clean.bodyUsed) {
             try {
               var copy = clean.clone();
               caches.open(CACHE_VERSION).then(function (cache) { cache.put(event.request, copy); });
             } catch (e) {}
           }
-          // SPA fallback for routed paths (/play/*)
-          if (isNav && (!clean || clean.status === 404)) {
-            return caches.match("index.html", { ignoreSearch: true }).then(function (shell) { return shell || clean; });
-          }
           return clean;
         });
       }).catch(function () {
-        if (isNav) return caches.match("index.html", { ignoreSearch: true });
-        return undefined;
+        return caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
+          if (cached) return cached;
+          if (isNav) return caches.match("index.html", { ignoreSearch: true });
+          return undefined;
+        });
       });
-      return Promise.resolve(cached || network).then(function (r) {
-        if (r) return r;
-        if (isNav) return caches.match("index.html", { ignoreSearch: true });
-        return new Response(null, { status: 503 });
+
+      // Network-first for navigations so deployed updates are picked up on phones.
+      if (isNav) {
+        return network.then(function (r) {
+          if (r) return r;
+          return caches.match("index.html", { ignoreSearch: true }).then(function (shell) {
+            return shell || new Response(null, { status: 503 });
+          });
+        });
+      }
+
+      // Cache-first for static assets.
+      return caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
+        if (cached) return cached;
+        return network.then(function (r) { return r || new Response(null, { status: 503 }); });
       });
-    })
+    })()
   );
 });

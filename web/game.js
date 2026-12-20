@@ -2457,7 +2457,18 @@
   // ---------- PWA registratie ----------
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
+      var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register("/sw.js").catch(function () {});
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        // Reload once when a new service worker takes control so mobile users
+        // pick up a freshly deployed version instead of staying on stale cache.
+        if (!hadController) return;
+        try {
+          if (sessionStorage.getItem("neonlap_sw_reloaded") === "1") return;
+          sessionStorage.setItem("neonlap_sw_reloaded", "1");
+        } catch (e) {}
+        window.location.reload();
+      });
     });
   }
 })();
