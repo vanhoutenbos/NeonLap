@@ -404,6 +404,19 @@
 
     var game = function () { return window.NeonGame || window.__neonlap || null; };
 
+    // Ghost selector (track screen segmented control): pb / last / off
+    var ghostOpts = document.querySelectorAll(".ghost-opt");
+    ghostOpts.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var src = b.getAttribute("data-source");
+        var g = game();
+        if (!g || !src) return;
+        g.setGhostSource(src);
+        if (g.restart) g.restart();
+        navigate("/play/race");
+      });
+    });
+
     // Results screen actions
     var again = $("#resultsAgainBtn");
     if (again) again.addEventListener("click", function () {
