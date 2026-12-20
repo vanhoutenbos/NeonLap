@@ -412,8 +412,7 @@
         var g = game();
         if (!g || !src) return;
         g.setGhostSource(src);
-        if (g.restart) g.restart();
-        navigate("/play/race");
+        // Just select the ghost type; the user presses GO TO TRACK to start.
       });
     });
 
