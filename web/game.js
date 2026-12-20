@@ -702,6 +702,7 @@
     if (cached) { sessionUser = { display_name: cached }; renderAccount(); }
     return Api.me().then(function (user) {
       sessionUser = user || null; offlineProfile = false; renderAccount();
+      dispatch("neonlap:session-changed");
     }).catch(function (err) {
       if (err && err.status === 401) {
         sessionUser = null; offlineProfile = false; Api.clearSession();
@@ -710,6 +711,7 @@
         offlineProfile = true; // token may still be valid; keep ranked flow enabled
       }
       renderAccount();
+      dispatch("neonlap:session-changed");
     });
   }
   // Een gast-run kan pas na de OAuth-redirect worden ingestuurd. Bewaar hem
@@ -763,6 +765,7 @@
     Api.clearSession();
     sessionUser = null; offlineProfile = false;
     renderAccount();
+    dispatch("neonlap:session-changed");
     pending.catch(function () {});
   });
 
@@ -1753,6 +1756,7 @@
     else if (status === "pending") submitState = { key: "pending", message: res && res.message };
     else submitState = { key: "unknown", message: res && res.message };
     renderSubmitStatus();
+    dispatch("neonlap:submit", { status: submitState ? submitState.key : "unknown", day: runDay });
   }
   function applySubmitError(err) {
     if (err && err.status === 401) {
@@ -1763,6 +1767,7 @@
     var isNetwork = !err || !err.status;
     submitState = { key: "not-submitted", detail: isNetwork ? "network" : "error", message: err && err.message };
     renderSubmitStatus();
+    dispatch("neonlap:submit", { status: submitState.key, detail: submitState.detail, day: runDay });
   }
 
   // Reference-only time upload; the Worker re-simulates the inputs. Local PB

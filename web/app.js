@@ -99,6 +99,9 @@
     // Show the active ones
     (ROUTE_SCREENS[route] || []).forEach(function (sel) { show(sel); });
     try { window.dispatchEvent(new CustomEvent("neonlap:route", { detail: { route: route } })); } catch (e) {}
+    // Verified global rank for the daily track / results screen.
+    if (route === "/play") refreshDailyPosition();
+    if (route === "/play/results") refreshResultsPosition(positionState.lastFinishDay || todayUtcStr());
 
     // Leaderboard is an in-screen view.
     if (route === "/play/leaderboard") {
@@ -147,6 +150,97 @@
 
   // ── event handling from game.js ────────────────────────────────────────
 
+  // ---------- global position (verified leaderboard rank) ----------
+  function todayUtcStr() {
+    try { return new Date().toISOString().slice(0, 10); } catch (e) { return ""; }
+  }
+
+  var positionState = { dailySeq: 0, resultsSeq: 0, meToken: null, meId: null, mePromise: null, lastFinishDay: null };
+
+  function getViewerId(api) {
+    var token = null;
+    try { token = api.getSession ? api.getSession() : null; } catch (e) { token = null; }
+    if (!token) {
+      positionState.meToken = null;
+      positionState.meId = null;
+      positionState.mePromise = null;
+      return Promise.resolve(null);
+    }
+    if (positionState.meToken === token) {
+      if (positionState.meId != null) return Promise.resolve(positionState.meId);
+      if (positionState.mePromise) return positionState.mePromise;
+    } else {
+      positionState.meToken = token;
+      positionState.meId = null;
+      positionState.mePromise = null;
+    }
+    if (typeof api.me !== "function") return Promise.resolve(null);
+    var pending = Promise.resolve().then(function () { return api.me(); }).then(function (user) {
+      var id = null;
+      if (user && user.id != null) id = user.id;
+      else if (user && user.user_id != null) id = user.user_id;
+      if (positionState.meToken === token) {
+        positionState.meId = id;
+        positionState.mePromise = null;
+      }
+      return id;
+    }, function () {
+      if (positionState.meToken === token) {
+        positionState.meId = null;
+        positionState.mePromise = null;
+      }
+      return null;
+    });
+    positionState.mePromise = pending;
+    return pending;
+  }
+
+  function fetchViewerRank(day) {
+    var api = window.NeonApi;
+    var token = null;
+    try { token = api && api.getSession ? api.getSession() : null; } catch (e) { token = null; }
+    if (!api || !token || typeof api.getLeaderboard !== "function") return Promise.resolve(null);
+    if (typeof api.me !== "function") return Promise.resolve(null);
+    return getViewerId(api).then(function (userId) {
+      if (userId == null) return null;
+      return Promise.resolve(api.getLeaderboard(day, "global")).then(function (data) {
+        var list = data && Array.isArray(data.results) ? data.results : [];
+        for (var i = 0; i < list.length; i++) {
+          var r = list[i];
+          if (r && r.user_id != null && String(r.user_id) === String(userId)) {
+            var rk = Number(r.rank != null ? r.rank : i + 1);
+            return (isFinite(rk) && rk > 0) ? Math.floor(rk) : null;
+          }
+        }
+        return null;
+      });
+    }).catch(function () { return null; });
+  }
+
+  function applyRank(el, rank) {
+    if (el) el.textContent = rank != null ? "#" + rank : "\u2014";
+  }
+
+  function refreshDailyPosition() {
+    var el = $("#dailyPosition");
+    if (!el) return;
+    var seq = ++positionState.dailySeq;
+    fetchViewerRank(todayUtcStr()).then(function (rank) {
+      if (seq !== positionState.dailySeq) return;
+      applyRank(el, rank);
+    });
+  }
+
+  function refreshResultsPosition(day) {
+    var el = $("#resultsPosition");
+    if (!el) return;
+    var seq = ++positionState.resultsSeq;
+    fetchViewerRank(day || todayUtcStr()).then(function (rank) {
+      if (seq !== positionState.resultsSeq) return;
+      applyRank(el, rank);
+    });
+  }
+
   // Listen for race-finished events from game.js to populate the results screen
   window.addEventListener("neonlap:race-finished", function (ev) {
     if (!ev.detail) return;
@@ -173,7 +267,9 @@
       rpb.textContent = pb != null ? fmtTime(pb) : "—";
     }
     var rp = $("#resultsPosition");
-    if (rp && !rp.textContent) rp.textContent = "—";
+    if (rp) rp.textContent = "—";
+    positionState.lastFinishDay = d.day || todayUtcStr();
+    refreshResultsPosition(positionState.lastFinishDay);
     var rs = $("#resultsSectors");
     if (rs) {
       rs.innerHTML = "";
@@ -211,6 +307,26 @@
     if (trackEl) trackEl.textContent = d.trackId ? String(d.trackId).toUpperCase() : "—";
   });
 
+  // Refresh verified rank after a run upload resolves or the session changes.
+  window.addEventListener("neonlap:submit", function (ev) {
+    var d = ev && ev.detail ? ev.detail : {};
+    var day = d.day || positionState.lastFinishDay || todayUtcStr();
+    refreshResultsPosition(day);
+    refreshDailyPosition();
+  });
+  window.addEventListener("neonlap:session-changed", function () {
+    refreshDailyPosition();
+    if (currentRoute() === "/play/results") {
+      refreshResultsPosition(positionState.lastFinishDay || todayUtcStr());
+    }
+  });
+  window.addEventListener("online", function () {
+    refreshDailyPosition();
+    if (currentRoute() === "/play/results") {
+      refreshResultsPosition(positionState.lastFinishDay || todayUtcStr());
+    }
+  });
+
   // Closing the leaderboard screen from its own close/Escape should return to tracks.
   window.addEventListener("neonlap:leaderboard-closed", function () {
     if (currentRoute() === "/play/leaderboard") navigate("/play");
@@ -243,8 +359,7 @@
     if (dist) dist.textContent = d.lengthKm ? d.lengthKm.toFixed(1) + " km" : "—";
     var pb = $("#dailyPb");
     if (pb) pb.textContent = d.bestMs ? fmtTime(d.bestMs / 1000) : "—";
-    var pos = $("#dailyPosition");
-    if (pos && pos.textContent === "—") pos.textContent = "—";
+    refreshDailyPosition();
     var raceLabel = $("#raceTrackLabel #dayLabel");
     if (raceLabel && d.trackId) raceLabel.textContent = String(d.trackId).toUpperCase();
   });
