@@ -20,7 +20,13 @@
       <nav class="site-nav" aria-label="Legal and game links">
         <a class="nav-link" href="../index.html"><span class="arrow" aria-hidden="true">&larr;</span> Back to game</a>
         <a class="nav-link" href="privacy.html" aria-current="page">Privacy Policy</a>
+        <a class="nav-link" href="cookies.html">Cookie Policy</a>
         <a class="nav-link" href="terms.html">Terms of Use</a>
+        <span class="lang-switch" aria-label="Language">
+          <a class="nav-link lang-link" href="privacy.html" aria-current="page" lang="en">EN</a>
+          <a class="nav-link lang-link" href="privacy.nl.html" lang="nl">NL</a>
+          <a class="nav-link lang-link" href="privacy.de.html" lang="de">DE</a>
+        </span>
       </nav>
     </div>
   </header>
@@ -30,9 +36,9 @@
       <p class="eyebrow">Neon Lap &middot; Legal</p>
       <h1>Privacy Policy</h1>
       <ul class="meta">
-        <li><strong>Last updated:</strong> <time datetime="2026-12-18">18 December 2026</time></li>
-        <li><strong>Applies to:</strong> the Neon Lap browser game and its backend (MVP)</li>
-        <li><strong>Operated by:</strong> van Houten Solutions</li>
+        <li><strong>Last updated:</strong> <time datetime="2026-12-21">21 December 2026</time></li>
+        <li><strong>Applies to:</strong> the Neon Lap website, PWA and backend API (MVP)</li>
+        <li><strong>Controller:</strong> van Houten Solutions (Netherlands)</li>
       </ul>
     </div>
 
@@ -42,7 +48,7 @@
         <li><strong>You can play without an account.</strong> Guest personal bests, ghosts, settings, Flux and cosmetics stay in your own browser (local storage). They are not sent to us and cannot be recovered if you clear your browser data.</li>
         <li><strong>Signing in is optional.</strong> If you sign in with Google or Discord, we receive an account identifier and your display name. We do not store your email address, password, profile picture or contacts.</li>
         <li><strong>Ranked runs are checked on our server.</strong> For signed-in players we store your submitted button inputs, the server-verified time, and basic anti-abuse records (including rate-limit counters keyed to your account and IP address).</li>
-        <li><strong>No live ads, no third-party analytics trackers, no real-money purchases</strong> in the current MVP. We do not sell your personal data.</li>
+        <li><strong>No live ads, no analytics trackers, no selling of personal data</strong> in the current MVP. We use only strictly necessary cookie/browser storage (see our <a href="cookies.html">Cookie Policy</a>).</li>
         <li><strong>Questions, access or deletion:</strong> email <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a>.</li>
       </ul>
     </aside>
@@ -50,19 +56,20 @@
     <nav class="toc" aria-labelledby="toc-title">
       <h2 id="toc-title">On this page</h2>
       <ol>
-        <li><a href="#who-we-are">Who we are and what this policy covers</a></li>
-        <li><a href="#guest-play">Playing as a guest (no account)</a></li>
+        <li><a href="#who-we-are">Who we are (controller)</a></li>
+        <li><a href="#guest-play">Playing as a guest</a></li>
         <li><a href="#sign-in">Signing in with Google or Discord</a></li>
         <li><a href="#what-we-store">What our servers store</a></li>
         <li><a href="#not-in-mvp">What we do not do in this MVP</a></li>
-        <li><a href="#legal-bases">Legal bases for processing</a></li>
-        <li><a href="#sharing">When we share data</a></li>
+        <li><a href="#legal-bases">Legal bases for processing (GDPR/AVG)</a></li>
+        <li><a href="#sharing">Third parties and sharing</a></li>
         <li><a href="#cookies">Cookies and browser storage</a></li>
         <li><a href="#retention">How long we keep data</a></li>
         <li><a href="#security">How we protect data</a></li>
         <li><a href="#rights">Your privacy rights</a></li>
         <li><a href="#deletion">Account deletion and data requests</a></li>
         <li><a href="#children">Children and age limit (13+)</a></li>
+        <li><a href="#international">International transfers and US/California notice</a></li>
         <li><a href="#changes">Changes to this policy</a></li>
         <li><a href="#contact">Contact us</a></li>
       </ol>
@@ -70,45 +77,37 @@
 
     <article class="legal-body">
       <section id="who-we-are" aria-labelledby="who-we-are-title">
-        <h2 id="who-we-are-title">1. Who we are and what this policy covers</h2>
-        <p>Neon Lap is a casual browser arcade racing game. It is operated by <strong>van Houten Solutions</strong> (&ldquo;Neon Lap&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo; or &ldquo;our&rdquo;), which is responsible for the personal data described in this policy.</p>
-        <p>This policy explains what the current Neon Lap MVP does with personal data when you visit the game, play as a guest, sign in, or submit a run to the leaderboard. It covers the game website (a browser PWA) and the backend API that runs on Cloudflare Workers with a Cloudflare D1 database.</p>
-        <p>It does not cover third-party services you use to reach us, such as Google or Discord. Those services have their own privacy policies. Our <a href="terms.html">Terms of Use</a> explain the rules for using the game.</p>
+        <h2 id="who-we-are-title">1. Who we are (controller)</h2>
+        <p>Neon Lap is a casual browser arcade racing game. The data controller for the personal data described in this policy is <strong>van Houten Solutions</strong> (Netherlands), operating Neon Lap (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;).</p>
+        <p><strong>Contact:</strong> <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a>. At this time we do not publish a postal address; please contact us by email for privacy matters, data requests or account deletion.</p>
+        <p>This policy applies to the Neon Lap website/PWA and the backend API (Cloudflare Workers + D1). It does not cover third-party services you choose to use, such as Google or Discord. See our <a href="terms.html">Terms of Use</a> and <a href="cookies.html">Cookie Policy</a>.</p>
       </section>
 
       <section id="guest-play" aria-labelledby="guest-play-title">
-        <h2 id="guest-play-title">2. Playing as a guest (no account)</h2>
+        <h2 id="guest-play-title">2. Playing as a guest</h2>
         <p>You can play tracks, chase personal bests and race ghosts without creating an account. This is the default way to play.</p>
-        <p>As a guest, the game keeps your progress only in your browser using <strong>local storage</strong> (and a service-worker cache for the game files). That includes:</p>
-        <ul>
-          <li>personal bests, run statistics, last-run replays and ghosts, per track;</li>
-          <li>your Flux balance, number of finishes, owned cosmetics and selected car;</li>
-          <li>custom car designs saved in the garage;</li>
-          <li>daily streak information;</li>
-          <li>settings such as sound, language and ghost display preference;</li>
-          <li>an unfinished run waiting to be uploaded.</li>
-        </ul>
-        <p>Guest data stays on your device. It is <strong>not sent to our servers</strong> and does not appear on shared leaderboards. Because we never receive it, we cannot see, export, restore or delete it for you. Clearing your browser&rsquo;s site data, using a different browser or device, or using private browsing will remove or hide it. Guest progress cannot be recovered across devices.</p>
+        <p>As a guest, the game keeps your progress only in your browser using local/session/cache storage. That includes personal bests, run statistics, last-run replays and ghosts, Flux balance, owned cosmetics, selected car, custom car designs, daily streak information, settings (sound, volume, language, ghost preference), and an unfinished/pending run.</p>
+        <p>Guest data stays on your device. It is <strong>not sent to our servers</strong> and does not appear on shared leaderboards. Because we never receive it, we cannot see, export, restore or delete it for you. Clearing browser site data, using a different browser/device, or using private browsing will remove or hide it.</p>
       </section>
 
       <section id="sign-in" aria-labelledby="sign-in-title">
         <h2 id="sign-in-title">3. Signing in with Google or Discord</h2>
-        <p>Signing in is optional and is only needed to take part in shared online features such as submitting a verified time to the leaderboard. Where offered in your version of the game, you can sign in with <strong>Google</strong> or <strong>Discord</strong>.</p>
-        <p>Your chosen provider handles the sign-in itself. We never see or store your provider password. After you approve sign-in, the provider shares basic account details with us:</p>
+        <p>Signing in is optional and is only needed for shared online features such as submitting a verified time to the leaderboard. You can sign in with <strong>Google</strong> or <strong>Discord</strong>.</p>
+        <p>Your chosen provider handles the sign-in. We never see or store your provider password. After you approve sign-in, the provider shares basic account details with us:</p>
         <ul>
-          <li><strong>OAuth account identifier</strong> &mdash; the provider&rsquo;s subject ID for your account, used to recognise you when you return;</li>
-          <li><strong>display name</strong> &mdash; your provider name if one is shared, otherwise we generate a pseudonymous racer name (for example, <em>SwiftOtter123</em>).</li>
+          <li><strong>Provider account identifier</strong> (subject/account ID) &mdash; used to recognise you when you return.</li>
+          <li><strong>Display name</strong> &mdash; your provider name if shared, otherwise we generate a pseudonymous racer name (for example, <em>SwiftOtter123</em>).</li>
         </ul>
         <div class="callout">
-          <p><strong>We do not store your email address.</strong> Our Google sign-in request includes Google&rsquo;s standard <code>openid</code>, <code>email</code> and <code>profile</code> scopes, but our backend only uses your account identifier and name. Your email address and profile picture are not saved in our database. If Discord sign-in is offered, Discord shares your Discord account identifier and display name with us.</p>
+          <p><strong>We do not store your email address.</strong> Our Google sign-in request uses Google scopes needed for sign-in, but our backend only uses your account identifier and display name. Your email address and profile picture are not saved in our database. Discord shares your Discord account identifier and display name with us.</p>
         </div>
-        <p>When sign-in succeeds, our backend creates a random <strong>session token</strong> linked to your account, valid for 30 days, sets it as a <code>session_token</code> cookie, and hands it to the game so it can authorise your requests. Signing out deletes the session on our server and clears the cookie and the local copy of the token on your device. Signing out does not erase your local guest progress.</p>
-        <p>Your <strong>display name is public</strong> on the leaderboard next to your best verified times. Do not use your real full name or anything else you want to keep private as your display name. The leaderboard page does not show your email address or your provider account identifier.</p>
+        <p>When sign-in succeeds, our backend creates a random <strong>session token</strong> linked to your account (valid for 30 days), sets it as a <code>session_token</code> cookie, and returns it to the game client for API requests. Signing out deletes the session on our server and clears the cookie/local session copy. Signing out does not erase local guest progress.</p>
+        <p>Your <strong>display name is public</strong> on the leaderboard next to your best verified times. Do not use your real full name or other private information as your display name.</p>
       </section>
 
       <section id="what-we-store" aria-labelledby="what-we-store-title">
         <h2 id="what-we-store-title">4. What our servers store</h2>
-        <p>The backend stores only what it needs to run accounts, verify runs and keep the leaderboard fair. The table below reflects the current MVP database schema.</p>
+        <p>The backend stores only what it needs to run accounts, verify runs and keep the leaderboard fair. The table below reflects the current MVP.</p>
         <div class="table-wrap" role="region" aria-label="Server-side data inventory" tabindex="0">
           <table>
             <thead>
@@ -122,222 +121,175 @@
             <tbody>
               <tr>
                 <th scope="row">Account details</th>
-                <td>Random account ID, sign-in provider (<code>google</code> or <code>discord</code>), provider account identifier (subject ID), display name, account creation time, and an optional region field that sign-in does not currently fill in.</td>
+                <td>Random account ID, sign-in provider (<code>google</code> or <code>discord</code>), provider account identifier, display name, account creation time, optional region field (not currently filled by sign-in).</td>
                 <td>To create and recognise your account, sign you in, and show your display name on the leaderboard.</td>
-                <td>Cloudflare D1 table <code>users</code></td>
+                <td>Cloudflare D1 (<code>users</code>)</td>
               </tr>
               <tr>
                 <th scope="row">Session</th>
-                <td>Random session token, linked account ID, creation time and expiry time (30 days).</td>
-                <td>To keep you signed in between visits. The session is deleted when you sign out.</td>
-                <td>D1 table <code>sessions</code>; also the <code>session_token</code> cookie and browser local storage</td>
+                <td>Random session token, linked account ID, creation time, expiry time (30 days).</td>
+                <td>To keep you signed in. Deleted on sign-out.</td>
+                <td>D1 (<code>sessions</code>), <code>session_token</code> cookie, local storage</td>
               </tr>
               <tr>
                 <th scope="row">Run-start token</th>
-                <td>Random single-use token, linked account ID, UTC day, track ID, creation time, expiry time (30 minutes) and time used.</td>
-                <td>To tie each uploaded run to a run you started while signed in and prevent replay or forged submissions.</td>
-                <td>D1 table <code>run_tokens</code></td>
+                <td>Random single-use token, account ID, UTC day, track ID, creation/expiry (30 minutes), used time.</td>
+                <td>To tie an uploaded run to a started signed-in run and prevent replay/forged submissions.</td>
+                <td>D1 (<code>run_tokens</code>)</td>
               </tr>
               <tr>
                 <th scope="row">Run and verification record</th>
-                <td>Linked account ID, UTC day, track ID and variant, simulation/ruleset version, your <strong>button input log</strong> (press and release timestamps), the time your browser claimed (reference only), the <strong>verified time</strong> calculated by our server, result status (verified, rejected or pending), audit fields (honeypot flag, number of inputs, input time span), and timestamps.</td>
-                <td>To re-simulate each run server-side, publish verified times on the leaderboard, and audit rejected or suspicious runs for fair play. All uploaded runs are stored, including rejected ones; only verified runs appear on the leaderboard.</td>
-                <td>D1 table <code>runs</code></td>
+                <td>Account ID, UTC day, track ID/variant, sim/ruleset version, button input log (press/release timestamps), claimed time (reference only), server-verified time, status (verified/rejected/pending), audit fields (honeypot flag, input count/span), timestamps.</td>
+                <td>To re-simulate runs server-side, publish verified times on the leaderboard, and audit suspicious runs. Only verified runs appear on the leaderboard.</td>
+                <td>D1 (<code>runs</code>)</td>
               </tr>
               <tr>
                 <th scope="row">Rate-limit counters</th>
-                <td>Keys built from your account ID and, for abuse prevention, your IP address (for example <code>acct:&lt;id&gt;:runupload</code> or <code>ip:&lt;address&gt;:runstart</code>), plus a window start time, count and last update time.</td>
-                <td>To limit how often runs can be started and uploaded per account and per IP address, protecting the service and keeping competition fair. Buckets use 30-second and 24-hour windows.</td>
-                <td>D1 table <code>rate_limits</code></td>
+                <td>Keys based on account ID and IP address (e.g. account/IP run-start/run-upload), window start, count, last update.</td>
+                <td>To limit abuse and protect the service (30-second and 24-hour windows).</td>
+                <td>D1 (<code>rate_limits</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row">Technical/security logs</th>
+                <td>Standard technical request data such as IP address, browser/device headers, request time, URL and error/security information processed by our hosting provider.</td>
+                <td>To deliver the site/API, keep it secure, debug issues and prevent abuse.</td>
+                <td>Cloudflare infrastructure (as processor/provider)</td>
+              </tr>
+              <tr>
+                <th scope="row">Emails you send us</th>
+                <td>Your email address, message content and any information you include.</td>
+                <td>To respond to your request (support, privacy rights, deletion).</td>
+                <td>Our email inbox/provider</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="scroll-hint">On a narrow screen, swipe the table sideways to see every column.</p>
-        <p>Some database tables exist for planned features (such as friends or leagues) but are not used by the current MVP. The leaderboard itself is generated from your display name and best verified times for a track or day.</p>
+        <p>Some database tables may exist for planned features but are not used by the current MVP.</p>
       </section>
 
       <section id="not-in-mvp" aria-labelledby="not-in-mvp-title">
         <h2 id="not-in-mvp-title">5. What we do not do in this MVP</h2>
         <ul>
-          <li><strong>No email address, password, phone number, postal address or payment details</strong> are stored in our database. We do not store your contacts, photos or precise location.</li>
-          <li><strong>No live advertising.</strong> The current MVP does not show ads and does not load ad networks, advertising identifiers or advertising cookies.</li>
-          <li><strong>No third-party analytics or tracking pixels.</strong> We do not use external analytics, session-recording or fingerprinting tools in this MVP.</li>
-          <li><strong>No real-money purchases.</strong> Flux and cosmetics are earned through play and, in the current MVP, are kept locally in your browser. We do not process payments.</li>
-          <li><strong>No sale of personal data.</strong> We do not sell or rent personal data, and we do not share it for cross-context behavioural advertising.</li>
-          <li><strong>No automated decisions with legal effect.</strong> Our server re-simulates submitted runs to decide whether a time counts on the leaderboard. That check does not produce legal or similarly significant effects for you.</li>
+          <li><strong>No ads, no analytics trackers, no marketing cookies.</strong> The current MVP does not load ad networks or third-party analytics tools.</li>
+          <li><strong>No selling or sharing of personal data.</strong> We do not sell personal data and do not share it for cross-context behavioural advertising.</li>
+          <li><strong>No real-money purchases.</strong> Flux and cosmetics are earned through play and stored locally in the current MVP.</li>
+          <li><strong>No email/password account in our database.</strong> Sign-in is handled by Google/Discord.</li>
+          <li><strong>No automated decisions with legal effects.</strong> Server re-simulation only decides whether a run counts on the leaderboard.</li>
         </ul>
-        <div class="callout callout--warn">
-          <p><strong>If ads, analytics or paid features are added later,</strong> we will update this policy (and our Terms of Use) and add any consent requests or choice controls that apply before those features go live. None of them are live today.</p>
-        </div>
       </section>
 
       <section id="legal-bases" aria-labelledby="legal-bases-title">
-        <h2 id="legal-bases-title">6. Legal bases for processing</h2>
-        <p>If you are in the EU, EEA or UK, data protection law (including the GDPR) requires us to have a legal basis for processing personal data. We rely on:</p>
+        <h2 id="legal-bases-title">6. Legal bases for processing (GDPR/AVG)</h2>
+        <p>If you are in the EEA, UK or similar jurisdictions, we process personal data under these GDPR/AVG legal bases:</p>
         <ul>
-          <li><strong>Performance of a contract</strong> (Art. 6(1)(b) GDPR): providing the optional account, keeping you signed in, verifying your runs and showing your results on the leaderboard.</li>
-          <li><strong>Legitimate interests</strong> (Art. 6(1)(f) GDPR): protecting the game and its players from abuse, cheating and excessive traffic; rate limiting; maintaining the security and integrity of the service and leaderboards. We keep the data involved minimal and limited to what those purposes need.</li>
-          <li><strong>Legal obligation</strong> (Art. 6(1)(c) GDPR): where we must keep or disclose data to comply with the law.</li>
-          <li><strong>Consent</strong> (Art. 6(1)(a) GDPR): for any optional feature that requires it, such as future advertising or analytics if introduced. Consent can be withdrawn at any time, and playing as a guest never requires it.</li>
+          <li><strong>Performance of a contract</strong> (Art. 6(1)(b)) &mdash; creating/maintaining your account, signing you in, verifying runs and showing leaderboard results when you use those features.</li>
+          <li><strong>Legitimate interests</strong> (Art. 6(1)(f)) &mdash; keeping the service secure, preventing abuse/cheating, rate limiting, debugging, and operating a fair leaderboard. We balance these interests against your rights and use minimal data.</li>
+          <li><strong>Legal obligation</strong> (Art. 6(1)(c)) &mdash; where we must keep or disclose information to comply with applicable law.</li>
+          <li><strong>Consent</strong> (Art. 6(1)(a)) &mdash; only if we introduce optional non-essential technologies in the future (such as ads/analytics cookies). You can withdraw consent at any time for future processing.</li>
         </ul>
-        <p>We do not ask for special-category data (such as health, religious or biometric data), and we do not use your data for marketing in this MVP.</p>
       </section>
 
       <section id="sharing" aria-labelledby="sharing-title">
-        <h2 id="sharing-title">7. When we share data</h2>
-        <p>We do not sell your personal data. Data is only shared in these limited situations:</p>
-        <ul>
-          <li><strong>Hosting and infrastructure.</strong> Neon Lap runs on <strong>Cloudflare</strong> (Cloudflare Workers for the backend, Cloudflare D1 for the database, and Cloudflare&rsquo;s network). Cloudflare processes data on our behalf as a hosting provider. Like any website provider, it also processes standard technical request data (such as IP address, request time and browser headers) to deliver and secure the service under its own terms.</li>
-          <li><strong>Sign-in providers.</strong> If you choose to sign in, Google or Discord authenticates you and shares the account identifier and display name described in section 3. We do not receive anything from them unless you start sign-in.</li>
-          <li><strong>Public leaderboard.</strong> Your display name and best verified times are shown publicly to other players. Your provider identifier, session token and email address are never shown there.</li>
-          <li><strong>Legal and safety reasons.</strong> We may disclose data if required by law, court order or a valid request from a competent authority, or if necessary to establish, exercise or defend legal claims, or to protect the rights, safety or security of our players, us or the public.</li>
-          <li><strong>Business changes.</strong> If van Houten Solutions is reorganised, merged or transfers the game to another operator, data may be transferred as part of that change, subject to this policy.</li>
-        </ul>
-      </section>
-
-      <section id="cookies" aria-labelledby="cookies-title">
-        <h2 id="cookies-title">8. Cookies and browser storage</h2>
-        <p>Neon Lap does not use advertising or analytics cookies. It uses one strictly necessary cookie when you sign in, plus local storage and cache storage in your browser to run the game.</p>
-        <div class="table-wrap table-wrap--compact" role="region" aria-label="Cookie and local storage list" tabindex="0">
+        <h2 id="sharing-title">7. Third parties and sharing</h2>
+        <p>We do not sell your personal data. We share data only as needed to run Neon Lap:</p>
+        <div class="table-wrap" role="region" aria-label="Third parties" tabindex="0">
           <table>
             <thead>
               <tr>
-                <th scope="col">Name / type</th>
-                <th scope="col">Purpose</th>
-                <th scope="col">Lifetime and control</th>
+                <th scope="col">Party</th>
+                <th scope="col">Role</th>
+                <th scope="col">Data/purpose</th>
+                <th scope="col">Policy</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row"><code>session_token</code><br>Cookie</th>
-                <td>Keeps you signed in. Set with <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite=Lax</code> flags.</td>
-                <td>Up to 30 days; cleared when you sign out or the session expires.</td>
+                <th scope="row">Cloudflare</th>
+                <td>Hosting/infrastructure provider</td>
+                <td>Serves the website/API, stores backend data (Workers/D1), processes technical request data for delivery and security.</td>
+                <td><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></td>
               </tr>
               <tr>
-                <th scope="row"><code>neonlap_session_token</code><br>Local storage</th>
-                <td>Lets the game web client send authorised requests to the backend.</td>
-                <td>Removed when you sign out or the session becomes invalid; also removed when you clear site data.</td>
+                <th scope="row">Google</th>
+                <td>Sign-in provider (only if you choose it)</td>
+                <td>Authenticates you and provides account identifier/display name to us.</td>
+                <td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></td>
               </tr>
               <tr>
-                <th scope="row"><code>neonlap_display_name</code><br>Local storage</th>
-                <td>Caches your display name in the interface.</td>
-                <td>Removed when you sign out or clear site data.</td>
-              </tr>
-              <tr>
-                <th scope="row"><code>neonlap_best_*</code>, <code>neonlap_stats_*</code>, <code>neonlap_last_*</code><br>Local storage</th>
-                <td>Personal bests, run statistics, last-run input replay and personal-best ghost per track.</td>
-                <td>Stay in your browser until you clear site data or remove them.</td>
-              </tr>
-              <tr>
-                <th scope="row"><code>neonlap_wallet</code><br>Local storage</th>
-                <td>Your Flux balance, finishes, clean-run count, owned cosmetics and selected car.</td>
-                <td>Stays in your browser until you clear site data.</td>
-              </tr>
-              <tr>
-                <th scope="row"><code>neonlap_custom_cars</code><br>Local storage</th>
-                <td>Custom car designs you have saved.</td>
-                <td>Stays in your browser until you clear site data.</td>
-              </tr>
-              <tr>
-                <th scope="row"><code>neonlap_streak</code><br>Local storage</th>
-                <td>Daily play streak information.</td>
-                <td>Stays in your browser until you clear site data.</td>
-              </tr>
-              <tr>
-                <th scope="row"><code>neonlap_pending_run</code><br>Local storage</th>
-                <td>An unfinished or not-yet-uploaded run waiting to be submitted.</td>
-                <td>Removed when the run is uploaded, discarded or site data is cleared.</td>
-              </tr>
-              <tr>
-                <th scope="row"><code>neonlap_ghost_source</code>, <code>neonlap_sound</code>, <code>neonlap_lang</code><br>Local storage</th>
-                <td>Your settings: ghost display preference, sound on/off and language.</td>
-                <td>Stay in your browser until you clear site data.</td>
-              </tr>
-              <tr>
-                <th scope="row">Service-worker cache<br>Cache storage</th>
-                <td>Caches public game files and track data so the game loads faster and can start offline. Not used for advertising or tracking.</td>
-                <td>Managed by the game; removed when you unregister the service worker or clear site data.</td>
+                <th scope="row">Discord</th>
+                <td>Sign-in provider / community link (only if you choose it)</td>
+                <td>Authenticates you and provides account identifier/display name to us; Discord community link opens Discord.</td>
+                <td><a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer">Discord Privacy Policy</a></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p>You can clear local storage, cookies and cached site data at any time through your browser settings. Clearing them removes your local guest progress and signs you out; it does not by itself delete an account you created. To delete your account, see section 12.</p>
+        <p>We may also disclose information if required by law, to protect rights/safety, or in a business transfer (with appropriate safeguards). Public leaderboard entries show your display name and verified times/rank, not your provider ID or email.</p>
+      </section>
+
+      <section id="cookies" aria-labelledby="cookies-title">
+        <h2 id="cookies-title">8. Cookies and browser storage</h2>
+        <p>We use only strictly necessary/functional storage in the current MVP. See the full <a href="cookies.html">Cookie Policy</a> for the complete table.</p>
+        <ul>
+          <li><strong>Cookie:</strong> <code>session_token</code> (sign-in only, 30 days, HttpOnly/Secure/SameSite=Lax).</li>
+          <li><strong>Local storage:</strong> sign-in session copy, display name, local PB/stats/ghosts, wallet/cosmetics, custom cars, streak, pending run, settings (ghost/sound/volume/language), login-prompt flag.</li>
+          <li><strong>Session storage:</strong> temporary pending-run handoff after sign-in, service-worker reload guard.</li>
+          <li><strong>Cache storage:</strong> service-worker cache for game files/offline use.</li>
+        </ul>
+        <p>You can clear browser data at any time. Clearing it removes local guest progress and signs you out.</p>
       </section>
 
       <section id="retention" aria-labelledby="retention-title">
         <h2 id="retention-title">9. How long we keep data</h2>
         <ul>
-          <li><strong>Account details and run records:</strong> kept for as long as your account exists. When your account is deleted, we delete your account row, runs, run-start tokens, sessions and account-linked rate-limit records, except for anything we are required to keep by law.</li>
-          <li><strong>Sessions:</strong> expire after 30 days at the latest, and are deleted immediately when you sign out.</li>
-          <li><strong>Run-start tokens:</strong> expire 30 minutes after they are issued and can only be used once.</li>
-          <li><strong>Rate-limit counters:</strong> cover short windows of 30 seconds or 24 hours. Each counter is reset when its window passes; records linked to an account are removed when the account is deleted, and obsolete IP-keyed counters are cleared periodically.</li>
-          <li><strong>Emails you send us:</strong> kept only for as long as needed to handle your request and any follow-up.</li>
+          <li><strong>Account details and run records:</strong> kept while your account exists. On deletion, we delete your account row, runs, run-start tokens, sessions and account-linked rate-limit records, except where law requires retention.</li>
+          <li><strong>Sessions:</strong> expire after 30 days at the latest; deleted immediately on sign-out.</li>
+          <li><strong>Run-start tokens:</strong> expire 30 minutes after issue and are single-use.</li>
+          <li><strong>Rate-limit counters:</strong> short windows (30 seconds / 24 hours); reset when the window passes; account-linked records removed on account deletion; obsolete IP counters cleared periodically.</li>
+          <li><strong>Support/privacy emails:</strong> kept as long as needed to handle the request and any follow-up.</li>
+          <li><strong>Local browser data:</strong> stays on your device until you clear it.</li>
         </ul>
-        <p>Our hosting provider may keep its own backups for a limited period under its terms; deleted data disappears from those backups as they rotate.</p>
       </section>
 
       <section id="security" aria-labelledby="security-title">
         <h2 id="security-title">10. How we protect data</h2>
-        <p>We keep the data we hold small and protect it with practical safeguards:</p>
-        <ul>
-          <li>all traffic between your browser and Neon Lap uses HTTPS encryption;</li>
-          <li>the session cookie is <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite=Lax</code>, and session tokens are long random strings;</li>
-          <li>we do not store passwords &mdash; sign-in is handled by your provider;</li>
-          <li>ranked runs are re-simulated on the server from your inputs, and rate limits slow down automated abuse;</li>
-          <li>access to the backend database and configuration is restricted to the people who run Neon Lap.</li>
-        </ul>
-        <p>No online service can be guaranteed to be completely secure. If a personal data breach affects you, we will notify you and the relevant supervisory authority as required by applicable law.</p>
+        <p>We use reasonable technical and organisational measures: HTTPS, HttpOnly/Secure/SameSite session cookies, random tokens, no stored passwords, server-side run verification, rate limits, and restricted access to backend configuration. No online service can be guaranteed 100% secure.</p>
       </section>
 
       <section id="rights" aria-labelledby="rights-title">
         <h2 id="rights-title">11. Your privacy rights</h2>
-        <p>If you are in the EU, EEA or UK, you have the following rights over personal data we hold about you:</p>
-        <ul>
-          <li><strong>Access:</strong> ask for a copy of your personal data and confirmation of what we process.</li>
-          <li><strong>Rectification:</strong> ask us to correct inaccurate or incomplete data.</li>
-          <li><strong>Erasure:</strong> ask us to delete your account and personal data.</li>
-          <li><strong>Restriction:</strong> ask us to limit processing while a concern is looked into.</li>
-          <li><strong>Portability:</strong> ask for data you gave us in a structured, commonly used, machine-readable format.</li>
-          <li><strong>Objection:</strong> object to processing based on legitimate interests.</li>
-          <li><strong>Withdraw consent:</strong> where processing relies on consent, withdraw it at any time without affecting earlier lawful processing.</li>
-          <li><strong>Complain:</strong> lodge a complaint with a supervisory authority, in particular the Dutch Data Protection Authority (<em>Autoriteit Persoonsgegevens</em>) or the authority in your country of residence.</li>
-        </ul>
-        <p>These rights are not absolute; some exceptions apply under law. We normally respond within one month. If a request is complex we may extend that period by up to two further months and will tell you if we do. Requests are normally free of charge.</p>
-        <p>Because we do not store your email address, we may need to verify that you control the account before acting on a request &mdash; for example by asking you to sign in through your linked provider or by checking details we already hold.</p>
+        <p>Depending on your location (including under GDPR/AVG), you may have rights to access, rectify, erase, restrict, object, and receive a portable copy of your personal data, and to withdraw consent where processing is based on consent. You also have the right to lodge a complaint with your local supervisory authority. In the Netherlands this is the <a href="https://autoriteitpersoonsgegevens.nl/" target="_blank" rel="noopener noreferrer">Autoriteit Persoonsgegevens</a>.</p>
+        <p>Because we do not store your email address in the game account, we may need to verify account control before acting on a request (for example by asking you to sign in with the linked provider).</p>
       </section>
 
       <section id="deletion" aria-labelledby="deletion-title">
         <h2 id="deletion-title">12. Account deletion and data requests</h2>
-        <p>Account deletion is currently handled by request. To delete your Neon Lap account or exercise any of your rights, email us at <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a>.</p>
-        <p>Please include:</p>
-        <ul>
-          <li>the subject &ldquo;Account deletion&rdquo; (or &ldquo;Data request&rdquo;);</li>
-          <li>your in-game display name;</li>
-          <li>the sign-in provider you used (Google or Discord), if you know it.</li>
-        </ul>
-        <p>We may ask you to sign in to confirm you control the account. Once verified, we aim to complete deletion within 30 days. We will delete your account details, sessions, run-start tokens, submitted runs and account-linked rate-limit records, except where the law requires us to retain something.</p>
-        <p><strong>Guest data is different.</strong> Guest progress never reaches us, so we cannot delete it on your behalf. To remove it, clear site data for the game in your browser settings. Signing out only removes your session; it does not clear local guest progress.</p>
+        <p>To delete your account or make a privacy request, email <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a> with subject &ldquo;Account deletion&rdquo; or &ldquo;Data request&rdquo;. Include your in-game display name and the sign-in provider you used (Google or Discord).</p>
+        <p>We may ask you to confirm account control. Once verified, we aim to complete deletion within 30 days, unless law requires us to keep something. Guest data is only on your device; clear browser site data to remove it.</p>
       </section>
 
       <section id="children" aria-labelledby="children-title">
         <h2 id="children-title">13. Children and age limit (13+)</h2>
-        <p><strong>Neon Lap is not intended for children under 13.</strong> You must be at least 13 years old to use the game or sign in. We do not knowingly collect personal data from children under 13.</p>
-        <p>If you are at least 13 but under 18 (or under the age of majority where you live), please use Neon Lap only with the involvement and permission of a parent or guardian, and check that signing in with Google or Discord is allowed for your account under the age rules that apply to you.</p>
-        <p>If you are a parent or guardian and believe a child under 13 has signed in or submitted runs, email <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a> and we will delete the account and associated data.</p>
+        <p><strong>Neon Lap is not intended for children under 13.</strong> You must be at least 13 years old to use the game or sign in. We do not knowingly collect personal data from children under 13. If you believe a child under 13 has signed in, contact us and we will delete the account and associated data.</p>
+      </section>
+
+      <section id="international" aria-labelledby="international-title">
+        <h2 id="international-title">14. International transfers and US/California notice</h2>
+        <p>We use providers such as Cloudflare, Google and Discord, which may process data in countries outside your own. Where required, transfers are protected by appropriate safeguards (such as contractual safeguards used by those providers).</p>
+        <p><strong>US/California notice:</strong> Neon Lap does not sell personal information and does not share personal information for cross-context behavioural advertising. The current MVP has no advertising cookies or analytics trackers. If this changes, we will update this policy and provide required opt-out choices.</p>
       </section>
 
       <section id="changes" aria-labelledby="changes-title">
-        <h2 id="changes-title">14. Changes to this policy</h2>
-        <p>We may update this policy as the game changes. The &ldquo;Last updated&rdquo; date at the top always shows the current version. If a change materially affects how we use personal data, we will highlight it on this page or in the game before it takes effect, and we will ask for fresh consent where the law requires it. If you keep using Neon Lap after an update takes effect, the updated policy applies.</p>
+        <h2 id="changes-title">15. Changes to this policy</h2>
+        <p>We may update this policy as the game changes. The &ldquo;Last updated&rdquo; date at the top shows the current version. If a change materially affects how we use personal data, we will highlight it before it takes effect and ask for consent where required.</p>
       </section>
 
       <section id="contact" aria-labelledby="contact-title">
-        <h2 id="contact-title">15. Contact us</h2>
-        <p>For privacy questions, data requests, account deletion or anything else in this policy, contact the operator of Neon Lap:</p>
+        <h2 id="contact-title">16. Contact us</h2>
         <div class="contact-card">
-          <p><strong>van Houten Solutions</strong> &mdash; Neon Lap</p>
+          <p><strong>van Houten Solutions</strong> &mdash; Neon Lap (Netherlands)</p>
           <p class="email"><a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a></p>
+          <p>No postal address published at this time. Please use email for privacy requests.</p>
         </div>
         <p class="back-to-top"><a href="#main">&uarr; Back to top</a></p>
       </section>
@@ -349,10 +301,11 @@
       <ul class="footer-nav">
         <li><a href="../index.html">Play Neon Lap</a></li>
         <li><a href="privacy.html">Privacy Policy</a></li>
+        <li><a href="cookies.html">Cookie Policy</a></li>
         <li><a href="terms.html">Terms of Use</a></li>
       </ul>
       <p>Neon Lap is operated by van Houten Solutions. Contact: <a href="mailto:laprace@vanhoutensolutions.nl">laprace@vanhoutensolutions.nl</a>.</p>
-      <p class="footer-note">MVP policy &mdash; review before store launch.</p>
+      <p class="footer-note">MVP policy &mdash; review before store/ads launch.</p>
     </div>
   </footer>
 </body>

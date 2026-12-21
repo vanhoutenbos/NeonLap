@@ -237,8 +237,16 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
 - [ ] **F4 [MVP] EU consent / privacy for ads**
   - AC: consent flow shown where required; ad vendors listed in privacy policy; consent choice stored.
 
+- [ ] **P1 [LEGAL/ADS] Consent & CMP groundwork (before ads/analytics go live)**
+  - AC: no non-essential cookies/scripts load before consent; cookie banner/CMP with equally prominent Accept and Reject actions; granular categories; link to Cookie Policy + Privacy Policy; "Cookie preferences" entry point to reopen/change choice; consent choice logged (timestamp, choices, policy/version); vendor list kept minimal. Web: Google-certified CMP if using AdSense/Ad Manager in EEA/UK. Store/AdMob: Google UMP consent flow where required. Dev/test mode can disable ads but must not bypass consent rules in production.
+  - Notes: current MVP has no ads/analytics and no banner (strictly necessary storage only). This card is required before enabling F1/F2/F3/F4.
+
 - [ ] **F5 [LATER] No-ads purchase / real-money store**
   - AC: store IAP, restore purchase, entitlement respected. (Not in v1.)
+
+- [ ] **P2 [LEGAL/STORE] Paid-features/store legal readiness (before paid features/store launch)**
+  - AC: Terms updated with pricing, refunds/cancellation, EU right-of-withdrawal/digital-content rules, and subscription/IAP terms as applicable; privacy/cookie policies updated for ad vendors, identifiers, analytics/crash vendors and purchase processing; US state-specific disclosures added only if selling to US consumers; in-app account deletion path available for store builds where required (Apple); store metadata links (privacy/support/terms) verified. No "Do Not Sell/Share" dark patterns; respect user choice.
+  - Notes: only needed when real-money purchases, ads, or store distribution go live. Keep MVP no-paid/no-ads promise until then.
 
 ### Epic G — Economy & cosmetics (pay-to-look-cool)
 - [ ] **G1 [MVP] In-game coin store boundary**
@@ -262,7 +270,7 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
   - AC: app icon/logo, screenshots, description, category, age rating, support/contact URL, privacy policy URL.
 
 - [ ] **H3 [MVP] Legal/compliance minimum**
-  - AC: privacy policy, terms, account deletion instructions, ad disclosure/consent, 13+ age gate/copy as needed.
+  - AC: privacy policy, terms, cookie policy, account deletion instructions, 13+ age gate/copy as needed; legal docs available in EN/NL/DE; controller/contact details present; no non-essential cookies/trackers before ads/consent feature is live.
 
 - [ ] **H4 [MVP] Analytics/crash basics (minimal)**
   - AC: enough to see deploy health, login failures, run-submit failures, ad errors. No creepy tracking.
@@ -287,7 +295,7 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
 - [x] **C4 [MVP] Worldwide leaderboard UI** - in-screen leaderboard route (`/play/leaderboard`) live; verified-only list, my rank/You badge, loading/empty/error/retry/guest states. Global position also shown on tracks/results. Confirmed working by owner; keep an eye on phone QA.
 - [x] **B3 [MVP] Discord sign-in** - confirmed working by owner (Worker + web flow). Note: creates a separate provider user (no cross-provider account linking yet).
 - [x] **E3 [MVP] HUD/UX clarity pass** - guest/signed-in/offline/submitting/verified/pending/rejected/not-submitted states, auto-retry, aria-live statuses. HUD layout reworked (time/delta center, PB right, sectors stacked left) and mobile sector width widened (v45). Phone confirm after reload.
-- [ ] **H3 [MVP] Legal/compliance minimum (MVP pages)** - `web/legal/privacy.html` + `terms.html` + `legal.css` live/linked. Needs owner/legal-person review before store launch (and ad/consent updates once ads land). Moved to Sprint 3 for review/closure.
+- [ ] **H3 [MVP] Legal/compliance minimum (MVP pages)** - `web/legal/privacy.html` + `terms.html` + `cookies.html` (+ NL/DE versions) + `legal.css` live/linked from landing, play menu and settings. P0 draft updated 21 Dec 2026: NL-law/GDPR framing, controller/contact email (no postal address published; email used), third-party table (Cloudflare/Google/Discord), server-log/anti-abuse disclosure, full cookie/storage inventory, US/CA “no sale/share” notice, NL/DE translations. Still needs owner/legal-person review before store launch (and ad/consent updates once ads land). Moved to Sprint 3 for review/closure.
 - [x] **D2 [MVP] Discord community CTA** - live (v44): landing section + footer link + results callout + settings card, Discord invite `https://discord.gg/39aWUgJNq8`.
 - [ ] **F1-F2 [MVP] Ads + placement (web)** - not built yet (needs provider/consent decisions). Moved to Sprint 3.
 - [ ] **E2 [MVP] Track audit + rotation lock** - sim passes; still needs manual phone playtest notes and documented rotation rule / final track selection. Moved to Sprint 3.
@@ -338,5 +346,7 @@ C4 ✅, D1 ✅, D2 ✅, B3 ✅, E3 ✅ (minor HUD tweak shipped v45; phone confi
 **Sprint 3 - "Store-ready + carryover"**
 Carryover from Sprint 2: E2 track audit/rotation lock + phone playtest notes, F1 ad placement rules, F2 web ad integration, H3 legal owner review.
 Original Sprint 3: R2/H1 Capacitor, B4 Apple, F3-F4 store ads/consent, H2-H4 store metadata/compliance/analytics, polish/QA.
+P1 (before ads/analytics go live): consent/CMP groundwork (banner, equal accept/reject, preferences, consent log, vendor list, UMP for AdMob).
+P2 (before paid features/store launch): refunds/withdrawal/IAP terms, updated privacy for vendors/identifiers/purchases, US disclosures if needed, in-app account deletion for store builds.
 
 Release gate: verified worldwide score submit works E2E on phone; guest offline works; ads compliant; legal pages live.
