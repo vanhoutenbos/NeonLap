@@ -186,6 +186,7 @@
     "lbTodayBtn": "Today",
     "lbTrack": "Track",
     "lbWinner": "Winner",
+    "lbSectorsTitle": "Best sector times",
     "lbNotRankedDay": "Not on this day's board yet — finish a verified run",
     "accountTitle": "Account",
     "backToTracks": "Back to tracks",
@@ -252,7 +253,12 @@
     "resultsGhost": "Race PB ghost",
     "resultsMenu": "Track menu",
     "resultsRunComplete": "RUN COMPLETE",
-    "resultsSignInHint": "Sign in to save your result to the leaderboard.",
+    "resultsSignInTitle": "Save your runs",
+    "resultsSignInHint": "Log in to keep your times, cars and streak — and post this run to the verified leaderboard.",
+    "loginPromptKicker": "FIRST LAP DONE",
+    "loginPromptTitle": "Log in and keep your progress",
+    "loginPromptBody": "Your times, cars and streak are saved on this device. Log in to keep them safe and post your runs to the verified leaderboard.",
+    "loginPromptLater": "Not now",
     "resume": "Resume",
     "sectorBreakdown": "Sector breakdown",
     "settingsSection": "Settings",
@@ -263,5 +269,6 @@
     "profileAria": "Open profile",
     "telemetryAria": "Sector telemetry",
     "wbNoRecord": "No record yet"
-  }
+  },
+  "cookiesLink": "Cookies"
 }

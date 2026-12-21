@@ -186,6 +186,7 @@
     "lbTodayBtn": "Heute",
     "lbTrack": "Strecke",
     "lbWinner": "Sieger",
+    "lbSectorsTitle": "Beste Sektorzeiten",
     "lbNotRankedDay": "Noch nicht in der Bestenliste dieses Tages — fahre einen verifizierten Lauf",
     "accountTitle": "Konto",
     "backToTracks": "Zurück zu Strecken",
@@ -252,7 +253,12 @@
     "resultsGhost": "Gegen PB-Geist",
     "resultsMenu": "Streckenmenü",
     "resultsRunComplete": "LAUF ABGESCHLOSSEN",
-    "resultsSignInHint": "Melde dich an, um dein Ergebnis in die Rangliste zu speichern.",
+    "resultsSignInTitle": "Speichere deine Runs",
+    "resultsSignInHint": "Melde dich an, um deine Zeiten, Autos und Serie zu behalten — und diesen Lauf in die verifizierte Rangliste einzutragen.",
+    "loginPromptKicker": "ERSTE RUNDE GESCHAFFT",
+    "loginPromptTitle": "Melde dich an und behalte deinen Fortschritt",
+    "loginPromptBody": "Deine Zeiten, Autos und Serie werden auf diesem Gerät gespeichert. Melde dich an, um sie zu sichern und deine Läufe in die verifizierte Rangliste einzutragen.",
+    "loginPromptLater": "Jetzt nicht",
     "resume": "Weiter",
     "sectorBreakdown": "Sektorübersicht",
     "settingsSection": "Einstellungen",
@@ -263,5 +269,6 @@
     "profileAria": "Profil öffnen",
     "telemetryAria": "Sektortelemetrie",
     "wbNoRecord": "Noch kein Rekord"
-  }
+  },
+  "cookiesLink": "Cookies"
 }

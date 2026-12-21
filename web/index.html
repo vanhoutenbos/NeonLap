@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=45">
-<link rel="stylesheet" href="/leaderboard.css?v=46">
+<link rel="stylesheet" href="/style.css?v=49">
+<link rel="stylesheet" href="/leaderboard.css?v=49">
 </head>
 <body>
 
@@ -110,6 +110,8 @@
     <nav class="legal-links" aria-label="Legal">
       <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
       <span aria-hidden="true">·</span>
+      <a href="/legal/cookies.html" data-i18n="cookiesLink">Cookies</a>
+      <span aria-hidden="true">·</span>
       <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
       <span aria-hidden="true">·</span>
       <a href="https://discord.gg/39aWUgJNq8" target="_blank" rel="noopener noreferrer">Discord</a>
@@ -136,8 +138,9 @@
         <span id="coinBalance" class="num">0</span>
         <span class="flux-word" data-i18n="flux">Flux</span>
       </button>
-      <button type="button" id="profileChip" class="profile-chip" data-route="/play/profile" data-i18n-aria="profileAria" aria-label="Open profile">
+      <button type="button" id="profileChip" class="profile-chip guest" data-route="/play/profile" data-i18n-aria="profileAria" aria-label="Open profile">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.5 4-7 8-7s7 2.5 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="profileChipLabel" class="profile-chip-label" data-i18n="signIn">Sign in</span>
         <span id="profileDot" class="profile-dot" hidden></span>
       </button>
     </div>
@@ -239,6 +242,7 @@
       <section class="card status-card">
         <p id="resultsStatus" class="submit-status" role="status" aria-live="polite" data-submit-status></p>
         <div id="resultsSignInBox" class="signin-box">
+          <strong class="signin-box-title" data-i18n="resultsSignInTitle">Save your runs</strong>
           <p class="sub" data-i18n="resultsSignInHint">Sign in to post this run to the verified leaderboard.</p>
           <div class="btn-row">
             <button id="finishSignInBtn" type="button" class="btn social" data-i18n="signInGoogle">Sign in with Google</button>
@@ -328,6 +332,8 @@
       <nav class="legal-links" aria-label="Legal">
         <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
         <span aria-hidden="true">·</span>
+        <a href="/legal/cookies.html" data-i18n="cookiesLink">Cookies</a>
+        <span aria-hidden="true">·</span>
         <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
       </nav>
     </section>
@@ -368,6 +374,8 @@
         <div class="card-title" data-i18n="legalTitle">LEGAL</div>
         <nav class="legal-links left" aria-label="Legal">
           <a href="/legal/privacy.html" data-i18n="privacyLink">Privacy</a>
+          <span aria-hidden="true">·</span>
+          <a href="/legal/cookies.html" data-i18n="cookiesLink">Cookies</a>
           <span aria-hidden="true">·</span>
           <a href="/legal/terms.html" data-i18n="termsLink">Terms</a>
         </nav>
@@ -531,6 +539,20 @@
   </div>
 </div>
 
+<!-- One-time sign-in nudge after the first finished lap (guests only) -->
+<div id="loginPrompt" class="overlay modal-overlay login-prompt hidden" role="dialog" aria-modal="true" aria-labelledby="loginPromptTitle" hidden>
+  <div class="panel login-prompt-panel">
+    <p class="kicker cyan" data-i18n="loginPromptKicker">FIRST LAP DONE</p>
+    <h2 id="loginPromptTitle" class="panel-title" data-i18n="loginPromptTitle">Log in and keep your progress</h2>
+    <p class="sub" data-i18n="loginPromptBody">Your times, cars and streak are saved on this device. Log in to keep them safe and post your runs to the verified leaderboard.</p>
+    <div class="btn-row">
+      <button id="loginPromptGoogleBtn" type="button" class="btn social" data-i18n="signInGoogle">Sign in with Google</button>
+      <button id="loginPromptDiscordBtn" type="button" class="btn social discord" data-i18n="signInDiscord">Sign in with Discord</button>
+    </div>
+    <button id="loginPromptLaterBtn" type="button" class="btn ghost small block" data-i18n="loginPromptLater">Not now</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/sim.js"></script>
@@ -541,7 +563,7 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=47"></script>
-<script src="/app.js?v=45"></script>
+<script src="/game.js?v=49"></script>
+<script src="/app.js?v=49"></script>
 </body>
 </html>

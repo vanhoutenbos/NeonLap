@@ -1,7 +1,7 @@
 # Neon Lap — Agile MVP Backlog & User Stories
 
 *Document status:* Working backlog  
-*Last updated:* 19 December 2026 
+*Last updated:* 21 December 2026 
 *Method:* Agile user stories with acceptance criteria and priority guidance.
 
 > **Canonical backlog:** This is the current MVP backlog and replaces the earlier social-layer story list (`US-01`–`US-12`), which is archived at [`archive/USER_STORIES_SOCIAL.md`](archive/USER_STORIES_SOCIAL.md). Product direction lives in [`PRODUCT_VISION.md`](PRODUCT_VISION.md).
@@ -558,6 +558,35 @@ Acceptance criteria:
 - Player confirms exact unlock before purchase.
 - A free set of official-race cosmetics remains available.
 
+## US-ECO-007 — Unlock game sound/music cosmetics
+
+*Priority:* P2 — later, once the store exists
+
+As a player, I want to unlock alternate game sounds or music as cosmetic items, so that I can personalise the atmosphere of the game without changing how my car looks or performs.
+
+Acceptance criteria:
+- Audio cosmetics are game-level sounds (for example music tracks, UI sounds or ambient sound sets), not vehicle visuals, vehicle-bound engine sounds or vehicle performance upgrades.
+- Cosmetics never affect physics, timing, hitboxes, leaderboard results or other gameplay behaviour.
+- Unowned items show their Flux price and owned/unowned state clearly, matching the existing cosmetic purchase flow (atomic and idempotent, with server-authoritative ownership and balance for registered accounts).
+- Owned audio cosmetics can be equipped and remain available across registered devices; a default sound set is always available.
+- Audio cosmetics use original or properly licensed audio with commercial-use rights verified before sale.
+- Audio playback respects the player's existing volume/mute settings and never autoplays unexpectedly.
+
+## US-ECO-008 — Preview a music/sound sample before buying
+
+*Priority:* P2 — later, once the store exists
+
+As a player, I want to listen to a short sample of an audio cosmetic before buying it, so that I know what it sounds like and can decide confidently.
+
+Acceptance criteria:
+- A preview control is available on each audio cosmetic's store card/detail view before purchase.
+- Playback starts only after an explicit tap/click, can be stopped, and never autoplays.
+- The preview is a short excerpt of the actual in-game track/sound, not a placeholder or unrelated demo.
+- Only one preview plays at a time; starting another preview or leaving the store stops the previous one.
+- Preview respects device volume/mute and the game's audio settings, and never plays over an active race, result or ghost flow.
+- Previewing never grants ownership or charges Flux; buying still requires an explicit confirmation.
+- If a preview fails to load, the store shows a clear error/fallback without blocking browsing or purchase.
+
 ---
 
 # Epic 9 — Monetisation
@@ -888,3 +917,50 @@ Track:
 - Net revenue minus operating costs.
 
 A small group of players who return and enjoy the game is more valuable at this stage than a large number of one-time downloads.
+
+---
+
+# Epic 13 — Legal, privacy & consent readiness
+
+## US-LEGAL-001 — Clear legal documents (P0, MVP)
+
+*Priority:* P0 before public promotion/store launch
+
+As a player, I want clear privacy, cookie and terms information, so that I understand how Neon Lap works and what data is used.
+
+Acceptance criteria:
+- Privacy Policy, Cookie Policy and Terms of Use are published and linked from landing, play menu and settings.
+- Documents are available in the languages offered by the game (EN/NL/DE).
+- Privacy Policy names the controller/contact (van Houten Solutions, email), explains guest vs signed-in data, server-side data, legal bases (GDPR/AVG), retention, rights, deletion path, 13+ notice, and third-party processors/providers (Cloudflare, Google sign-in, Discord sign-in/community).
+- Cookie Policy lists actual cookies/local/session/cache storage used by the current MVP and states no ads/analytics/tracking cookies are used.
+- Terms include fair play, virtual items/no-real-money-value, availability/MVP status, liability limits, Dutch law, and contact.
+
+## US-LEGAL-002 — Consent/CMP before ads or analytics (P1)
+
+*Priority:* P1 before ads/analytics go live
+
+As a player in the EEA/UK (and other regions where required), I want to control non-essential cookies/trackers before they are used, so that my privacy choices are respected.
+
+Acceptance criteria:
+- No non-essential cookies/scripts/SDKs load before consent where required.
+- Cookie banner/CMP shows equally prominent Accept and Reject actions, plus granular choices.
+- Cookie Policy and Privacy Policy are linked from the banner.
+- A "Cookie preferences" entry point lets users change/withdraw consent later.
+- Consent choices are logged (timestamp, choices, policy/version) for evidence.
+- Vendor list is limited to vendors actually used.
+- Web ads use a Google-certified CMP when required (AdSense/Ad Manager/EEA-UK). AdMob/store uses Google UMP where required.
+- Dev/test mode may disable ads but does not bypass production consent rules.
+
+## US-LEGAL-003 — Store/paid-feature legal readiness (P2)
+
+*Priority:* P2 before store launch or paid features
+
+As a player, I want clear purchase, refund and privacy information before buying or using store-distributed versions, so that I can make an informed decision.
+
+Acceptance criteria:
+- Terms cover pricing, refunds/cancellation, EU right of withdrawal/digital-content rules, subscriptions/IAP terms as applicable.
+- Privacy/Cookie policies are updated for ad vendors, identifiers, analytics/crash vendors and purchase processing before those features go live.
+- US state-specific disclosures are added only when selling to US consumers / where required.
+- Store builds provide an in-app account deletion path where required (Apple).
+- Store metadata includes privacy/support/terms links.
+- No "Do Not Sell/Share" dark patterns; user choices are respected.

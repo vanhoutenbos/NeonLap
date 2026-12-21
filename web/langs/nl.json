@@ -186,6 +186,7 @@
     "lbTodayBtn": "Vandaag",
     "lbTrack": "Baan",
     "lbWinner": "Winnaar",
+    "lbSectorsTitle": "Beste sectortijden",
     "lbNotRankedDay": "Nog niet op het scorebord van deze dag — rijd een geverifieerde run",
     "accountTitle": "Account",
     "backToTracks": "Terug naar tracks",
@@ -252,7 +253,12 @@
     "resultsGhost": "Race PB-ghost",
     "resultsMenu": "Trackmenu",
     "resultsRunComplete": "RUN VOLTOOID",
-    "resultsSignInHint": "Meld je aan om je resultaat op het scorebord te zetten.",
+    "resultsSignInTitle": "Bewaar je runs",
+    "resultsSignInHint": "Log in om je tijden, auto's en streak te bewaren — en zet deze run op het geverifieerde scorebord.",
+    "loginPromptKicker": "EERSTE RONDE KLAAR",
+    "loginPromptTitle": "Log in en bewaar je voortgang",
+    "loginPromptBody": "Je tijden, auto's en streak staan op dit apparaat. Log in om ze veilig te bewaren en je runs op het geverifieerde scorebord te zetten.",
+    "loginPromptLater": "Niet nu",
     "resume": "Hervatten",
     "sectorBreakdown": "Sectoroverzicht",
     "settingsSection": "Instellingen",
@@ -263,5 +269,6 @@
     "profileAria": "Profiel openen",
     "telemetryAria": "Sectortelemetrie",
     "wbNoRecord": "Nog geen record"
-  }
+  },
+  "cookiesLink": "Cookies"
 }
