@@ -256,15 +256,20 @@
     if (rt) rt.textContent = d.timeText || (d.timeSec !== undefined ? fmtTime(d.timeSec) : "0:00.00");
     var rd = $("#resultsDelta");
     if (rd) {
+      var dCls = "result-delta";
       if (d.delta == null) {
         rd.textContent = tr("resultsFirstRun");
       } else if (d.delta < -0.005) {
+        dCls += " good";
         rd.textContent = tr("newPB", { delta: fmtDelta(d.delta) + "s" });
       } else if (Math.abs(d.delta) < 0.005) {
+        dCls += " onpace";
         rd.textContent = tr("vsPB", { delta: "0.00s" });
       } else {
+        dCls += " bad";
         rd.textContent = tr("vsPB", { delta: fmtDelta(d.delta) + "s" });
       }
+      rd.className = dCls;
     }
     var rg = $("#resultsGrade");
     if (rg) rg.textContent = d.grade || "";

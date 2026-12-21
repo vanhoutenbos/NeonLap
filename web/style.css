@@ -431,7 +431,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 /* Results */
 .result-hero{text-align:center;padding:28px 20px}
 .result-time{font-size:clamp(48px,10vw,84px);line-height:.9;font-weight:900;letter-spacing:-.02em;color:#f3fbff;text-shadow:0 0 30px rgba(0,255,208,.12)}
-.result-delta{margin-top:12px;font-size:18px;font-weight:800;color:var(--good)}
+.result-delta{margin-top:12px;font-size:18px;font-weight:800;color:#9fb4dc}
+.result-delta.good{color:var(--good)}
+.result-delta.bad{color:var(--bad)}
+.result-delta.onpace{color:var(--amber)}
 .result-grade{margin-top:8px;font-size:14px;font-weight:800;letter-spacing:.12em;color:#ffd889;min-height:20px}
 .result-meta{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;text-align:left}
 .sector-table{display:flex;flex-direction:column;gap:8px}
