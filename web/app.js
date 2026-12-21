@@ -519,7 +519,7 @@
     if (!name) return false;
     var n = String(name).trim().toLowerCase();
     // Owner convenience allowlist; can be expanded with account IDs later.
-    return n === "jvh" || n === "jean-paul" || n === "jean paul" || n === "vanhoutenbos";
+    return n === "jvh" || n === "jean-paul" || n === "jean paul" || n === "vanhoutenbos" || n === "dakpan";
   }
   function devDriveStylesEnabled() {
     try {
