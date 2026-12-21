@@ -15,6 +15,11 @@
     var rules = options.rules || (global.NeonAdsRules ? global.NeonAdsRules.createAdsRules({ config: cfg }) : null);
     var consent = options.consent || (global.NeonConsent ? global.NeonConsent.createConsent({}) : null);
     var provider = options.provider || (global.NeonAds ? global.NeonAds.createProvider(cfg) : null);
+    // Load the AdSense tag early when ads are enabled: it also delivers the
+    // Google consent message (googlefc), which must exist before any ad request.
+    if (cfg.enabled && cfg.provider === "h5" && global.NeonAds && global.NeonAds.ensureH5Script) {
+      try { global.NeonAds.ensureH5Script(cfg.clientId); } catch (e) {}
+    }
 
     function enabled() {
       return !!(cfg.enabled && provider && provider.ready && provider.ready());
