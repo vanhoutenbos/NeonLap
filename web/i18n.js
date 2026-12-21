@@ -115,7 +115,11 @@
 
   function applyStatic() {
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      el.textContent = window.NeonI18n.t(el.getAttribute("data-i18n"));
+      var key = el.getAttribute("data-i18n");
+      var val = window.NeonI18n.t(key);
+      // If a translation is missing, keep the existing HTML fallback text.
+      if (val === key && (el.textContent || "").trim()) return;
+      el.textContent = val;
     });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
       el.setAttribute("aria-label", window.NeonI18n.t(el.getAttribute("data-i18n-aria")));
