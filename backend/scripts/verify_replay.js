@@ -35,6 +35,15 @@ check("known plausible input replays to 34967 ms", () => {
   assert.strictEqual(Math.round(direct.tick * 1000 / 60), 34967);
 });
 
+check("server replay derives four sector times that sum to verified time", () => {
+  const inputs = [{ t: 0, a: 0 }, { t: 36000, a: 1 }];
+  const result = Verify.simulateVerified(Sim, spline, inputs, 34967, TOLERANCE_MS);
+  assert.strictEqual(result.status, "verified");
+  assert.deepStrictEqual(result.sector_times_ms, [9067, 9233, 7233, 9434]);
+  const sum = result.sector_times_ms.reduce((a, b) => a + b, 0);
+  assert.strictEqual(sum, result.verified_time_ms);
+});
+
 check("untrusted claimed time outside tolerance is rejected", () => {
   const inputs = [{ t: 0, a: 0 }, { t: 36000, a: 1 }];
   const result = Verify.simulateVerified(Sim, spline, inputs, 40000, TOLERANCE_MS);

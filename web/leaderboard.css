@@ -549,6 +549,88 @@
   color: #eafffb;
 }
 
+/* ---------- best sectors ---------- */
+
+.lb-sectors {
+  margin: 0 6px 10px;
+}
+
+.lb-sectors-title {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(160, 205, 235, 0.75);
+}
+
+.lb-sector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-sector {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "k time"
+    "driver driver";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(140, 220, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(8, 14, 30, 0.62);
+}
+
+.lb-sector-k {
+  grid-area: k;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #00ffcc;
+}
+
+.lb-sector-time {
+  grid-area: time;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #eaf6ff;
+}
+
+.lb-sector-driver {
+  grid-area: driver;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(190, 225, 250, 0.78);
+}
+
+.lb-sector-driver .lb-you-badge {
+  margin-left: 5px;
+  padding: 1px 5px;
+  font-size: 9px;
+}
+
+.lb-sector-me {
+  border-color: rgba(0, 255, 204, 0.45);
+  background: linear-gradient(135deg, rgba(0, 255, 204, 0.14) 0%, rgba(8, 14, 30, 0.62) 100%);
+}
+
+.lb-sector-me .lb-sector-time {
+  color: #b6fff1;
+}
+
 /* ---------- results table ---------- */
 
 .lb-tablewrap {
@@ -790,6 +872,15 @@
     margin-left: 4px;
     margin-right: 4px;
     padding: 9px 10px;
+  }
+
+  .lb-sectors {
+    margin-left: 4px;
+    margin-right: 4px;
+  }
+
+  .lb-sector {
+    padding: 7px 8px;
   }
 
   .lb-banner {

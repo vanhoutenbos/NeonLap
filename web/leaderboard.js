@@ -27,6 +27,7 @@
     viewer: { signedIn: false, id: null, name: null, profileUnavailable: false },
     status: "idle", // idle | loading | ready | error
     results: [],
+    sectorBests: [],
     track: null,
     error: null,
     seq: 0,
@@ -159,6 +160,35 @@
     return out;
   }
 
+  function normalizeSectorBests(raw) {
+    var out = [];
+    if (!Array.isArray(raw)) return out;
+    var anon = t("lbAnonymous", "Unknown driver");
+    var seen = {};
+    for (var i = 0; i < raw.length; i++) {
+      var r = raw[i];
+      if (!r || typeof r !== "object") continue;
+      var sector = toFiniteNumber(r.sector);
+      var time = toFiniteNumber(r.time_ms);
+      if (sector === null || time === null || time <= 0) continue;
+      var s = Math.floor(sector);
+      if (s < 1 || s > 4 || seen[s]) continue;
+      seen[s] = true;
+      var name = r.display_name !== null && r.display_name !== undefined
+        ? String(r.display_name).trim()
+        : "";
+      if (!name) name = anon;
+      out.push({
+        sector: s,
+        user_id: r.user_id !== null && r.user_id !== undefined ? r.user_id : null,
+        display_name: name,
+        time_ms: time
+      });
+    }
+    out.sort(function (a, b) { return a.sector - b.sector; });
+    return out;
+  }
+
   function boardError(message, detail) {
     var err = new Error(message);
     err.lbMessage = message;
@@ -255,6 +285,7 @@
     state.error = null;
     state.viewer = guestViewer();
     state.results = [];
+    state.sectorBests = [];
     state.track = null;
     render();
     ensureFocusInDialog();
@@ -278,12 +309,15 @@
         if (!data || !Array.isArray(data.results)) {
           throw boardError(t("lbBadData", "Unexpected leaderboard response. Please try again."));
         }
-        return normalizeResults(data.results);
+        return {
+          results: normalizeResults(data.results),
+          sectorBests: normalizeSectorBests(data.sector_bests)
+        };
       });
     }
 
-    var settledBoard = boardPromise.then(function (results) {
-      return { ok: true, results: results };
+    var settledBoard = boardPromise.then(function (board) {
+      return { ok: true, results: board.results, sectorBests: board.sectorBests };
     }, function (err) {
       return { ok: false, error: describeError(err) };
     });
@@ -296,10 +330,12 @@
       var board = parts[1];
       if (board.ok) {
         state.results = board.results;
+        state.sectorBests = board.sectorBests;
         state.error = null;
         state.status = "ready";
       } else {
         state.results = [];
+        state.sectorBests = [];
         state.error = board.error;
         state.status = "error";
       }
@@ -519,6 +555,7 @@
 
     var winner = buildWinner();
     if (winner) body.appendChild(winner);
+    body.appendChild(buildSectorBests());
     body.appendChild(buildTable());
   }
 
@@ -546,6 +583,39 @@
 
     card.appendChild(makeEl("span", "lb-winner-time", formatTime(winner.time_ms)));
     return card;
+  }
+
+  function findSectorBest(sector) {
+    for (var i = 0; i < state.sectorBests.length; i++) {
+      if (state.sectorBests[i].sector === sector) return state.sectorBests[i];
+    }
+    return null;
+  }
+
+  function buildSectorBests() {
+    var wrap = makeEl("div", "lb-sectors");
+    wrap.appendChild(makeEl("div", "lb-sectors-title", t(
+      "lbSectorsTitle", "Best sector times"
+    )));
+    var grid = makeEl("div", "lb-sector-grid");
+    for (var sector = 1; sector <= 4; sector++) {
+      var best = findSectorBest(sector);
+      var me = !!(best && isViewerEntry(best));
+      var card = makeEl("div", "lb-sector" + (me ? " lb-sector-me" : ""));
+      card.appendChild(makeEl("span", "lb-sector-k", "S" + sector));
+      card.appendChild(makeEl("span", "lb-sector-time", best ? formatTime(best.time_ms) : "—"));
+      var driver = makeEl("span", "lb-sector-driver");
+      if (best) {
+        driver.appendChild(makeEl("span", "lb-sector-name", best.display_name));
+        if (me) driver.appendChild(makeEl("span", "lb-you-badge", t("lbYou", "You")));
+      } else {
+        driver.textContent = "—";
+      }
+      card.appendChild(driver);
+      grid.appendChild(card);
+    }
+    wrap.appendChild(grid);
+    return wrap;
   }
 
   function buildTable() {
@@ -1028,6 +1098,7 @@
     state.status = "idle";
     state.error = null;
     state.results = [];
+    state.sectorBests = [];
     removeActiveListeners();
 
     if (ui && ui.overlay) {

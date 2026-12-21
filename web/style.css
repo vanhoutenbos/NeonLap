@@ -392,6 +392,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .flux-icon.big{font-size:28px}
 .flux-word{color:#d9c28a;font-size:12px;letter-spacing:.06em}
 .profile-chip{width:42px;height:42px;border-radius:12px;border:1px solid #31436f;background:#111a31;display:grid;place-items:center;position:relative}
+.profile-chip-label{display:none;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.profile-chip.guest{width:auto;padding:0 14px;display:inline-flex;align-items:center;gap:8px;border-color:#3a7ea0;background:linear-gradient(180deg,#16345a,#102746);color:#eaffff;box-shadow:0 0 0 1px rgba(77,230,255,.14)}
+.profile-chip.guest .profile-chip-label{display:inline}
+.profile-chip.guest:hover{border-color:#58dfff;box-shadow:0 0 0 1px rgba(88,223,255,.28),0 0 16px rgba(0,255,208,.1)}
 .profile-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 
 .play-main{padding:12px}
@@ -442,8 +446,29 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .flux-text{color:#ffd889}
 .flux-breakdown{margin-top:10px;color:#b7c9e6;font-size:13px;line-height:1.5}
 .submit-status{font-size:13px;color:#b7c9e6;min-height:20px}
-.signin-box{margin-top:12px}
+/* Sign-in card on the results screen: one clear job, so make it stand out. */
+.signin-box{
+  margin-top:14px;padding:14px 16px;border-radius:10px;
+  border:1px solid rgba(93,216,255,.42);
+  background:linear-gradient(180deg,rgba(20,44,82,.85),rgba(10,22,44,.88));
+  box-shadow:0 0 0 1px rgba(93,216,255,.1),0 0 28px rgba(0,255,208,.07);
+}
+.signin-box-title{display:block;font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#dff8ff}
+.signin-box .sub{margin:6px 0 12px;font-size:13px;line-height:1.45;color:#b7c9e6}
+.signin-box .btn-row{margin:0}
 .result-actions{display:flex;flex-direction:column;gap:10px}
+
+/* One-time login nudge after the first finished lap */
+.login-prompt{position:fixed;inset:0;z-index:90;background:rgba(3,5,14,.72);backdrop-filter:blur(4px)}
+.login-prompt-panel{
+  text-align:center;border-color:rgba(93,216,255,.4);
+  box-shadow:0 0 0 1px rgba(93,216,255,.16),0 24px 70px rgba(0,0,0,.6),0 0 50px rgba(0,255,208,.08);
+}
+.login-prompt-panel .kicker{margin-bottom:8px}
+.login-prompt-panel .panel-title{font-size:clamp(22px,5vw,28px);line-height:1.12;letter-spacing:.01em}
+.login-prompt-panel .sub{max-width:38ch;margin:12px auto 18px;font-size:14px;line-height:1.5}
+.login-prompt-panel .btn-row{margin-bottom:10px}
+.login-prompt-panel .btn.small{min-height:40px}
 
 /* Garage */
 .garage-current{display:flex;flex-direction:column;gap:14px}

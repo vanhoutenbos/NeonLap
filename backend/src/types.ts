@@ -75,6 +75,8 @@ export interface RunRecord {
   inputs: SimInput[];
   claimed_time_ms: number | null;
   verified_time_ms: number | null;
+  /** Four sector durations in ms, derived from the server replay (null for legacy runs). */
+  sector_times_ms?: Array<number | null> | null;
   status: "verified" | "rejected";
   honeypot_filled: number;
   inputs_length: number;

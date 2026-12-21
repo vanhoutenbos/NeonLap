@@ -162,7 +162,11 @@ verified run per `(user_id, day, track_id)` is used for ranking.
 
 ### GET /leaderboard?type=global|region|friends&day=YYYY-MM-DD
 `friends` requires auth; global/region are optional. Only verified runs.
-**Response:** `{ "type": "global", "day": "2026-12-16", "results": [{ "user_id": "...", "display_name": "...", "time_ms": 42433, "rank": 1 }] }`
+**Response:** `{ "type": "global", "day": "2026-12-16", "results": [{ "user_id": "...", "display_name": "...", "time_ms": 42433, "rank": 1 }], "sector_bests": [{ "sector": 1, "user_id": "...", "display_name": "...", "time_ms": 10123 }] }`
+
+`results` ranks each driver's best verified lap. `sector_bests` holds the best
+single sector per sector (1–4, split at 25/50/75%) among verified runs for the
+same day/filter; sectors without data (e.g. legacy runs) are omitted.
 
 ---
 
@@ -191,6 +195,13 @@ Sprint 1 additions (`0002_run_verification.sql`):
 - `run_tokens`: token, user_id, day, track_id, created_at, expires_at, used_at.
 - `runs` audit columns: `track_id`, `variant`, `sim_version` plus the
   `(user_id, day, track_id, status, verified_time_ms)` index.
+
+Sector times (`0003_run_sectors.sql`):
+
+- `runs` gains `sector1_ms`..`sector4_ms`: the four sector durations (ms)
+  computed deterministically by the server replay from the 25/50/75%
+  progress checkpoints. Legacy runs keep NULL; only verified runs feed the
+  leaderboard's best-sector query.
 
 ---
 

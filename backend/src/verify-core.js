@@ -15,6 +15,8 @@
   var MAX_SPAN_MS = 120000;
   var DEFAULT_TOLERANCE_MS = 250;
   var MAX_SIM_SECONDS = 300;
+  // Same checkpoints as the in-game HUD: 4 sectors split at 25/50/75%.
+  var SECTOR_FRACS = [0.25, 0.5, 0.75];
 
   function readInput(raw) {
     if (Array.isArray(raw)) return { t: raw[0], a: raw[1] };
@@ -54,6 +56,55 @@
     return { ok: true, span_ms: span };
   }
 
+  // Replay the run and capture the four sector durations. When the sim exposes
+  // its step API we walk the exact same fixed-timestep loop as Sim.simulate,
+  // recording the tick at each sector checkpoint; otherwise fall back to
+  // simulate() and omit sector data.
+  function replayWithSectors(sim, model, inputs) {
+    if (
+      typeof sim.createState !== "function" ||
+      typeof sim.step !== "function" ||
+      typeof sim.makeInputPlayer !== "function"
+    ) {
+      return {
+        state: sim.simulate(model, inputs, MAX_SIM_SECONDS),
+        sector_times_ms: null
+      };
+    }
+
+    var state = sim.createState(model);
+    var at = sim.makeInputPlayer(inputs);
+    var maxTicks = Math.floor(MAX_SIM_SECONDS * 60);
+    var splitTicks = [null, null, null];
+
+    while (!state.finished && state.tick < maxTicks) {
+      sim.step(state, at(state.tick * 1000 / 60), model);
+      for (var i = 0; i < SECTOR_FRACS.length; i++) {
+        if (splitTicks[i] === null && state.progress >= model.length * SECTOR_FRACS[i]) {
+          splitTicks[i] = state.tick;
+        }
+      }
+    }
+
+    var sectors = null;
+    if (state.finished && splitTicks[0] !== null && splitTicks[1] !== null && splitTicks[2] !== null) {
+      var boundaries = [splitTicks[0], splitTicks[1], splitTicks[2], state.tick];
+      var prevCum = 0;
+      var ok = true;
+      var out = [];
+      for (var j = 0; j < boundaries.length; j++) {
+        var cum = Math.round(boundaries[j] * 1000 / 60);
+        var seg = cum - prevCum;
+        if (seg <= 0) { ok = false; break; }
+        out.push(seg);
+        prevCum = cum;
+      }
+      if (ok) sectors = out;
+    }
+
+    return { state: state, sector_times_ms: sectors };
+  }
+
   /**
    * Re-simulate an input-only run. `claimed_time_ms` is only a reference:
    * verification always uses the time computed by the sim.
@@ -66,7 +117,8 @@
     }
 
     var model = new sim.TrackModel(spline);
-    var state = sim.simulate(model, inputs, MAX_SIM_SECONDS);
+    var replay = replayWithSectors(sim, model, inputs);
+    var state = replay.state;
     if (!state || !state.finished) {
       return { ok: false, status: "rejected", reason: "simulation did not finish" };
     }
@@ -85,7 +137,8 @@
         ok: false,
         status: "rejected",
         reason: "claimed time differs from server replay",
-        verified_time_ms: timeMs
+        verified_time_ms: timeMs,
+        ...(replay.sector_times_ms ? { sector_times_ms: replay.sector_times_ms } : {})
       };
     }
 
@@ -93,6 +146,7 @@
       ok: true,
       status: "verified",
       verified_time_ms: timeMs,
+      ...(replay.sector_times_ms ? { sector_times_ms: replay.sector_times_ms } : {}),
       span_ms: check.span_ms || 0
     };
   }
@@ -105,7 +159,8 @@
     MIN_PRESS_INTERVAL_MS: MIN_PRESS_INTERVAL_MS,
     MIN_SPAN_MS: MIN_SPAN_MS,
     MAX_SPAN_MS: MAX_SPAN_MS,
-    DEFAULT_TOLERANCE_MS: DEFAULT_TOLERANCE_MS
+    DEFAULT_TOLERANCE_MS: DEFAULT_TOLERANCE_MS,
+    SECTOR_FRACS: SECTOR_FRACS
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;

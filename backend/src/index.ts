@@ -16,6 +16,7 @@ import {
   createSession,
   deleteSession,
   generateName,
+  getBestSectors,
   getLeaderboard,
   getRunToken,
   getSession,
@@ -339,6 +340,7 @@ export default {
           inputs: Array.isArray(inputs) ? inputs : [],
           claimed_time_ms: claimedTimeMs,
           verified_time_ms: verifiedTime,
+          sector_times_ms: result.sector_times_ms || null,
           status,
           honeypot_filled: honeypotFilled,
           inputs_length: Array.isArray(inputs) ? inputs.length : 0,
@@ -370,16 +372,21 @@ export default {
           region = user?.region || undefined;
         }
         const day = url.searchParams.get("day") || undefined;
-        const results = await getLeaderboard(env, {
+        const options = {
           type: type as "global" | "region" | "friends",
           userId: session?.user_id,
           region,
           day,
-        });
+        };
+        const [results, sectorBests] = await Promise.all([
+          getLeaderboard(env, options),
+          getBestSectors(env, options),
+        ]);
         return json({
           type,
           day: day || todayUtc(),
           results,
+          sector_bests: sectorBests,
         }, 200, { "Cache-Control": "public, max-age=30" });
       }
 

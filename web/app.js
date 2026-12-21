@@ -295,7 +295,7 @@
           label.textContent = "S" + s.sector;
           var val = document.createElement("span");
           val.className = "sector-val num " + (s.delta && String(s.delta).indexOf("-") === 0 ? "faster" : (s.delta && String(s.delta).indexOf("+") === 0 ? "slower" : ""));
-          val.textContent = s.delta || "—";
+          val.textContent = s.delta || s.timeText || "—";
           row.appendChild(label);
           row.appendChild(val);
           rs.appendChild(row);

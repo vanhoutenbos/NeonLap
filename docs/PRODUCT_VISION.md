@@ -244,6 +244,9 @@ The store should reflect what is visible in the current top-down car art.
 - Wheels and rims: the current car model does not visibly expose tires/wheels.
 - Titles, badges and profile frames: revisit when player profiles and social identity are established.
 
+### Later categories
+- Game audio cosmetics (music tracks, UI/ambient sound themes): game-level audio only, not vehicle-bound engine sounds or vehicle visuals/performance. Store items must offer an in-store preview sample before purchase and use original or properly licensed audio (see `US-ECO-007` and `US-ECO-008` in `USER_STORIES.md`).
+
 Cosmetics must not reduce track readability, obscure other racers or create a gameplay advantage.
 
 ## 10. Custom vehicle designer

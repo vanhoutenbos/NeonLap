@@ -9,6 +9,8 @@ export interface VerificationResult {
   status: "verified" | "rejected";
   reason?: string;
   verified_time_ms?: number;
+  /** Four sector durations in ms (25/50/75% checkpoints); sums to verified_time_ms. */
+  sector_times_ms?: number[];
   span_ms?: number;
 }
 
@@ -18,8 +20,11 @@ export interface VerificationOptions {
 }
 
 export interface SimLike {
-  TrackModel: new (spline: number[][]) => any;
+  TrackModel: new (spline: number[][]) => { length: number };
   simulate: (model: any, inputs: any[], maxSeconds: number) => { finished: boolean; tick: number };
+  createState?: (model: any) => any;
+  step?: (state: any, pressed: boolean, model: any) => any;
+  makeInputPlayer?: (inputs: any[]) => (tMs: number) => boolean;
 }
 
 export function validateInputs(inputs: unknown): InputCheck;
@@ -41,5 +46,6 @@ declare const VerifyCore: {
   MIN_SPAN_MS: number;
   MAX_SPAN_MS: number;
   DEFAULT_TOLERANCE_MS: number;
+  SECTOR_FRACS: number[];
 };
 export default VerifyCore;

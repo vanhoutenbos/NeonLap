@@ -113,12 +113,16 @@ export async function claimRunToken(env: Env, token: string): Promise<boolean> {
 // ---------- runs ----------
 
 export async function storeRun(env: Env, run: Omit<RunRecord, "id">): Promise<string> {
+  const sectors = run.sector_times_ms || [];
+  const sectorMs = (i: number): number | null =>
+    typeof sectors[i] === "number" && isFinite(sectors[i] as number) ? sectors[i] as number : null;
+
   const row = await env.DB.prepare(
     `INSERT INTO runs
       (id, user_id, day, track_id, token, variant, sim_version, inputs,
        claimed_time_ms, verified_time_ms, status, honeypot_filled,
-       inputs_length, input_span_ms)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       inputs_length, input_span_ms, sector1_ms, sector2_ms, sector3_ms, sector4_ms)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      RETURNING id`
   ).bind(
     randomId(20),
@@ -134,18 +138,22 @@ export async function storeRun(env: Env, run: Omit<RunRecord, "id">): Promise<st
     run.status,
     run.honeypot_filled,
     run.inputs_length,
-    run.input_span_ms
+    run.input_span_ms,
+    sectorMs(0),
+    sectorMs(1),
+    sectorMs(2),
+    sectorMs(3)
   ).first() as any;
   if (!row) throw new Error("Failed to store run");
   return row.id as string;
 }
 
-export async function getLeaderboard(env: Env, options: {
+function leaderboardFilter(options: {
   day?: string;
   type: "global" | "region" | "friends";
   userId?: string;
   region?: string;
-}): Promise<Array<{ user_id: string; display_name: string; time_ms: number; rank: number }>> {
+}): { clauses: string[]; binds: any[] } {
   const clauses = ["r.status = 'verified'"];
   const binds: any[] = [];
   if (options.day) { clauses.push("r.day = ?"); binds.push(options.day); }
@@ -154,6 +162,16 @@ export async function getLeaderboard(env: Env, options: {
     clauses.push("r.user_id IN (SELECT friend_user_id FROM friends WHERE user_id = ?)");
     binds.push(options.userId);
   }
+  return { clauses, binds };
+}
+
+export async function getLeaderboard(env: Env, options: {
+  day?: string;
+  type: "global" | "region" | "friends";
+  userId?: string;
+  region?: string;
+}): Promise<Array<{ user_id: string; display_name: string; time_ms: number; rank: number }>> {
+  const { clauses, binds } = leaderboardFilter(options);
 
   const rows = await env.DB.prepare(
     `SELECT r.user_id, u.display_name, MIN(r.verified_time_ms) AS time_ms
@@ -170,5 +188,35 @@ export async function getLeaderboard(env: Env, options: {
     time_ms: row.time_ms,
     rank: index + 1,
   }));
+}
+
+/** Best single verified sector per sector (1..4) for the same board filter. */
+export async function getBestSectors(env: Env, options: {
+  day?: string;
+  type: "global" | "region" | "friends";
+  userId?: string;
+  region?: string;
+}): Promise<Array<{ sector: number; user_id: string; display_name: string; time_ms: number }>> {
+  const { clauses, binds } = leaderboardFilter(options);
+
+  const lookups = [1, 2, 3, 4].map(async (sector) => {
+    const col = `r.sector${sector}_ms`;
+    const row = await env.DB.prepare(
+      `SELECT r.user_id, u.display_name, ${col} AS time_ms
+       FROM runs r JOIN users u ON u.id = r.user_id
+       WHERE ${clauses.join(" AND ")} AND ${col} IS NOT NULL
+       ORDER BY ${col} ASC, r.verified_time_ms ASC, r.user_id ASC
+       LIMIT 1`
+    ).bind(...binds).first() as any;
+    return row ? {
+      sector,
+      user_id: row.user_id,
+      display_name: row.display_name,
+      time_ms: row.time_ms,
+    } : null;
+  });
+
+  const rows = await Promise.all(lookups);
+  return rows.filter((r): r is { sector: number; user_id: string; display_name: string; time_ms: number } => !!r);
 }
 

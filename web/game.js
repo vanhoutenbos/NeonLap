@@ -223,22 +223,47 @@
   }
   grantMilestones();
 
-  // Sectortijden van de PB-ghost bepalen door hem één keer headless te rijden.
-  function computeSectorTimes(run) {
+  // Sectortijden van een run (ghost/PB) bepalen door hem headless te rijden.
+  // skipTicks: aantal ticks voorsprong (chase-ghost start 18 ticks voor).
+  function computeSectorTimes(run, skipTicks) {
     if (!run || !run.inputs || !model) return null;
     try {
       var st = Sim.createState(model), at = Sim.makeInputPlayer(run.inputs);
-      var times = [null, null, null];
+      var skip = skipTicks || 0, times = [null, null, null];
       var maxTick = Math.ceil(((run.timeMs || 300000) / 1000) * 60) + 120;
+      while (!st.finished && st.tick < skip) Sim.step(st, at(st.tick * 1000 / 60), model);
       while (!st.finished && st.tick < maxTick) {
         Sim.step(st, at(st.tick * 1000 / 60), model);
         for (var i = 0; i < 3; i++) {
-          if (times[i] == null && st.progress >= model.length * SECTOR_FRACS[i]) times[i] = st.tick;
+          if (times[i] == null && st.progress >= model.length * SECTOR_FRACS[i]) times[i] = st.tick - skip;
         }
         if (times[0] != null && times[1] != null && times[2] != null) break;
       }
       return times;
     } catch (e) { return null; }
+  }
+
+  function fmtSectorTime(sec) {
+    if (sec == null || !isFinite(sec)) return "—";
+    if (sec >= 60) return fmtTime(sec);
+    return sec.toFixed(2);
+  }
+  function resetSectorHud() {
+    for (var i = 0; i < 3; i++) {
+      if (el.sectorTimes[i]) el.sectorTimes[i].textContent = "—";
+      if (el.sectorDeltas[i]) el.sectorDeltas[i].textContent = "";
+      if (el.sectorCells[i]) el.sectorCells[i].classList.remove("faster", "slower");
+    }
+    if (sectorHideTimer) { clearTimeout(sectorHideTimer); sectorHideTimer = null; }
+    if (el.sectorLabel) el.sectorLabel.className = "";
+  }
+  function setSectorHud(i, segSec, deltaSec) {
+    if (el.sectorTimes[i]) el.sectorTimes[i].textContent = fmtSectorTime(segSec);
+    if (el.sectorDeltas[i]) el.sectorDeltas[i].textContent = deltaSec == null ? "" : fmtDelta(deltaSec);
+    if (el.sectorCells[i]) {
+      el.sectorCells[i].classList.remove("faster", "slower");
+      if (deltaSec != null) el.sectorCells[i].classList.add(deltaSec <= 0 ? "faster" : "slower");
+    }
   }
 
   function showCallout(text, good) {
@@ -259,7 +284,12 @@
     for (var i = 0; i < 3; i++) {
       if (sectorPlayerTimes[i] == null && player.progress >= model.length * SECTOR_FRACS[i]) {
         sectorPlayerTimes[i] = player.tick;
-        showSector(i, player.tick);
+        var prev = i > 0 ? sectorPlayerTimes[i - 1] : 0;
+        var segSec = (player.tick - prev) / 60;
+        var deltaSec = (sectorGhostTimes && sectorGhostTimes[i] != null)
+          ? (player.tick - sectorGhostTimes[i]) / 60 : null;
+        setSectorHud(i, segSec, deltaSec);
+        if (deltaSec != null) showSector(i, player.tick);
       }
     }
   }
@@ -817,6 +847,14 @@
     // Finish-scherm: zelfde sign-in, maar dan voor de run die net klaar is.
     setProviderBtn(el.finishSignInBtn);
     setProviderBtn(el.finishDiscordSignInBtn);
+    // Header: als gast is de profielchip een zichtbare "Sign in"-knop.
+    var chip = document.getElementById("profileChip");
+    if (chip) {
+      chip.classList.toggle("guest", !signedIn);
+      chip.setAttribute("data-i18n-aria", signedIn ? "profileAria" : "signIn");
+      chip.setAttribute("aria-label", t(signedIn ? "profileAria" : "signIn"));
+    }
+    if (signedIn) hideLoginPrompt();
     if (el.signOutBtn) el.signOutBtn.style.display = signedIn ? "" : "none";
     renderProfile();
     renderLeaderboardAvailability();
@@ -885,6 +923,40 @@
       }));
     } catch (e) {}
   }
+  // Eenmalige, vriendelijke login-nudge na de eerste finish. Alleen voor
+  // gasten, alleen op de daily track, en maar één keer per apparaat.
+  var LOGIN_PROMPT_KEY = "neonlap_login_prompt_seen";
+  function loginPromptSeen() {
+    try { return localStorage.getItem(LOGIN_PROMPT_KEY) === "1"; } catch (e) { return true; }
+  }
+  function markLoginPromptSeen() {
+    try { localStorage.setItem(LOGIN_PROMPT_KEY, "1"); } catch (e) {}
+  }
+  function hideLoginPrompt() {
+    var box = document.getElementById("loginPrompt");
+    if (!box) return;
+    box.classList.add("hidden");
+    box.hidden = true;
+  }
+  function showLoginPrompt() {
+    var box = document.getElementById("loginPrompt");
+    if (!box) return;
+    box.hidden = false;
+    box.classList.remove("hidden");
+    var first = box.querySelector("button");
+    if (first && first.focus) { try { first.focus(); } catch (e) {} }
+  }
+  function maybeShowLoginPrompt() {
+    if (!Api || isSignedIn() || loginPromptSeen()) return;
+    if (!lastFinish || testOpen || !isTodaysRace()) return;
+    // Alleen na de allereerste gefinishte lap op dit apparaat (?dev=1 slaat dit
+    // over zodat de prompt lokaal te testen is).
+    var dev = false;
+    try { dev = typeof params !== "undefined" && !!params && params.get("dev") === "1"; } catch (e) {}
+    if (!dev && (!wallet || wallet.finishes !== 1)) return;
+    markLoginPromptSeen(); // 1 malig, ook als de prompt meteen weggeklikt wordt
+    showLoginPrompt();
+  }
   var signInInFlight = false; // dubbele klikken / leaderboard-event niet twee keer
   function startSignIn(fromFinish, provider) {
     if (!Api || signInInFlight) return;
@@ -911,6 +983,25 @@
   wireSignIn(el.discordSignInBtn, false, "discord");
   wireSignIn(el.finishSignInBtn, true, "google");
   wireSignIn(el.finishDiscordSignInBtn, true, "discord");
+  // Eenmalige login-prompt na de eerste finish: dezelfde flow, en de run wordt
+  // (net als op het finishscherm) bewaard voor na de OAuth-redirect.
+  var loginPromptGoogleBtn = document.getElementById("loginPromptGoogleBtn");
+  var loginPromptDiscordBtn = document.getElementById("loginPromptDiscordBtn");
+  var loginPromptLaterBtn = document.getElementById("loginPromptLaterBtn");
+  if (loginPromptGoogleBtn) loginPromptGoogleBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    hideLoginPrompt();
+    startSignIn(true, "google");
+  });
+  if (loginPromptDiscordBtn) loginPromptDiscordBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    hideLoginPrompt();
+    startSignIn(true, "discord");
+  });
+  if (loginPromptLaterBtn) loginPromptLaterBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    hideLoginPrompt();
+  });
   if (el.signOutBtn) el.signOutBtn.addEventListener("click", function (ev) {
     ev.currentTarget.blur();
     if (!Api) return;
@@ -1088,6 +1179,7 @@
   window.addEventListener("neonlap:route", function (ev) {
     setTimeout(refreshLandingPreview, 60);
     var r = ev && ev.detail && ev.detail.route;
+    if (r !== "/play/results") hideLoginPrompt();
     if (r === "/play/garage") { try { renderStore(); } catch (e) {} }
     else if (designerOpen) { closeDesigner(); }
     if (r === "/play/profile") { renderAccount(); }
@@ -1234,9 +1326,17 @@
       if (!ghostLinkRun && ghostSource === "chase") ghostLabelText += "+0.3";
     }
     ghostCarId = getCarDef((ghostRun && ghostRun.carId) || ghostLinkCarId) ? ((ghostRun && ghostRun.carId) || ghostLinkCarId) : "arrow";
-    sectorGhostTimes = computeSectorTimes(best);
+    // Sectorreferentie = de actieve ghost (zelfde als de live-delta), anders PB.
+    var sectorRefRun = null, sectorRefSkip = 0;
+    if (ghostRun && ghostRun.inputs && ghostRun.inputs.length) {
+      sectorRefRun = ghostRun;
+      if (!ghostLinkRun && ghostSource === "chase") sectorRefSkip = 18;
+    } else if (best) {
+      sectorRefRun = best;
+    }
+    sectorGhostTimes = computeSectorTimes(sectorRefRun, sectorRefSkip);
     sectorPlayerTimes = [null, null, null];
-    if (el.sectorLabel) el.sectorLabel.className = "";
+    resetSectorHud();
     renderGhostToggle();
     var p = Sim.worldPos(player);
     camX = p.x; camY = p.y;
@@ -1877,9 +1977,17 @@
     if (lastFinish.streak && lastFinish.streak.count > 0) statsText += " · 🔥" + lastFinish.streak.count;
     if (lastFinish.streak && lastFinish.streak.frozen) statsText += " ❄ " + t("streakSaved");
     if (lastFinish.earned) statsText += " · 🪙 " + t("earnedCoins", { n: lastFinish.earned });
-    if (lastFinish.sectors) {
-      var secParts = lastFinish.sectors.map(function (d, i) {
-        return d == null ? null : { sector: i + 1, timeMs: d * 60, delta: fmtDelta(d) };
+    if (lastFinish.sectors || lastFinish.sectorTimes) {
+      var secParts = [0, 1, 2].map(function (i) {
+        var d = lastFinish.sectors ? lastFinish.sectors[i] : null;
+        var tSec = lastFinish.sectorTimes ? lastFinish.sectorTimes[i] : null;
+        if (d == null && tSec == null) return null;
+        return {
+          sector: i + 1,
+          timeMs: tSec != null ? Math.round(tSec * 1000) : null,
+          timeText: tSec != null ? fmtSectorTime(tSec) : null,
+          delta: d != null ? fmtDelta(d) : null
+        };
       }).filter(Boolean);
       if (secParts.length) lastFinish.sectorParts = secParts;
     }
@@ -2016,7 +2124,11 @@
     var sectorDeltas = sectorGhostTimes ? sectorPlayerTimes.map(function (pt, i) {
       return (pt != null && sectorGhostTimes[i] != null) ? (pt - sectorGhostTimes[i]) / 60 : null;
     }) : null;
-    lastFinish = { tSec: tSec, prevBestSec: prevBestSec, isPB: isPB, streak: bumpStreak(), sectors: sectorDeltas, earned: earned, sobSec: prevSoB != null ? prevSoB / 60 : null, style: styleCount };
+    var sectorTimes = sectorPlayerTimes.map(function (pt, i) {
+      var prev = i > 0 ? sectorPlayerTimes[i - 1] : 0;
+      return (pt != null && prev != null) ? (pt - prev) / 60 : null;
+    });
+    lastFinish = { tSec: tSec, prevBestSec: prevBestSec, isPB: isPB, streak: bumpStreak(), sectors: sectorDeltas, sectorTimes: sectorTimes, earned: earned, sobSec: prevSoB != null ? prevSoB / 60 : null, style: styleCount };
     if (isPB) { beep(523, 0.12, "sine", 0, 0.12); beep(659, 0.12, "sine", 0.09, 0.12); beep(784, 0.18, "sine", 0.18, 0.12); }
     else beep(440, 0.14, "sine", 0, 0.1);
     refreshRunHeader();
@@ -2036,6 +2148,8 @@
       renderSubmitStatus();
     }
     renderFinishText();
+    // Eerste finish als gast: één keer een duwtje richting inloggen.
+    maybeShowLoginPrompt();
   }
 
   function spawnSparks(x, y, n) {
