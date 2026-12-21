@@ -515,10 +515,55 @@
   window.addEventListener("popstate", routeChanged);
   window.addEventListener("hashchange", routeChanged);
 
+  function devDriveStylesAllowedByName(name) {
+    if (!name) return false;
+    var n = String(name).trim().toLowerCase();
+    // Owner convenience allowlist; can be expanded with account IDs later.
+    return n === "jvh" || n === "jean-paul" || n === "jean paul" || n === "vanhoutenbos";
+  }
+  function devDriveStylesEnabled() {
+    try {
+      if (localStorage.getItem("neonlap_dev_drive_styles") === "1") return true;
+      var p = new URLSearchParams(window.location.search || "");
+      if (p.get("devstyles") === "1" || p.get("dev") === "1") return true;
+    } catch (e) {}
+    try {
+      var api = window.NeonApi;
+      if (api && api.getCachedName && devDriveStylesAllowedByName(api.getCachedName())) return true;
+    } catch (e) {}
+    return false;
+  }
+  function syncDevDriveStylesUi() {
+    var row = document.getElementById("devDriveStyleRow");
+    var enabled = devDriveStylesEnabled();
+    if (row) row.hidden = !enabled;
+    var sel = document.getElementById("driveStyleSelect");
+    if (sel) {
+      var g = window.NeonGame;
+      if (g && g.getDriveStyle) sel.value = g.getDriveStyle();
+      if (!sel._boundDriveStyle) {
+        sel._boundDriveStyle = true;
+        sel.addEventListener("change", function () {
+          var gg = window.NeonGame;
+          if (gg && gg.setDriveStyle) gg.setDriveStyle(sel.value);
+          var note = document.getElementById("driveStyleNote");
+          if (note && gg && gg.isExperimentalDriveStyle) note.hidden = !gg.isExperimentalDriveStyle();
+        });
+      }
+    }
+    var note = document.getElementById("driveStyleNote");
+    var g2 = window.NeonGame;
+    if (note && g2 && g2.isExperimentalDriveStyle) note.hidden = !(enabled && g2.isExperimentalDriveStyle());
+  }
+  window.addEventListener("neonlap:session-changed", syncDevDriveStylesUi);
+
   window.NeonNav = {
     navigate: navigate,
     currentRoute: currentRoute
   };
+  window.NeonApp = window.NeonApp || {};
+  window.NeonApp.devDriveStylesEnabled = devDriveStylesEnabled;
+  window.NeonApp.syncDevDriveStylesUi = syncDevDriveStylesUi;
 
   routeChanged();
   // Clean up stale service-worker registrations and PWA cache entries so that a
@@ -541,4 +586,5 @@
   })();
   init();
   initLanding();
+  syncDevDriveStylesUi();
 })();

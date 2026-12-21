@@ -114,6 +114,30 @@
   var soundVolume = 100;
   try { soundVolume = Math.max(0, Math.min(100, Number(localStorage.getItem("neonlap_sound_volume") || 100))); } catch (e) {}
 
+  // ---------- Drive style (hidden experimental) ----------
+  var DRIVE_STYLE_KEY = "neonlap_drive_style";
+  var DEV_DRIVE_STYLE_IDS = ["brake", "coast", "soft_brake"];
+  function normalizeDriveStyle(id) { return DEV_DRIVE_STYLE_IDS.indexOf(id) >= 0 ? id : "brake"; }
+  function getDriveStyle() { try { return normalizeDriveStyle(localStorage.getItem(DRIVE_STYLE_KEY) || "brake"); } catch (e) { return "brake"; } }
+  function hasDevDriveStylesFlag() {
+    try {
+      if (localStorage.getItem("neonlap_dev_drive_styles") === "1") return true;
+      var p = new URLSearchParams(window.location.search);
+      if (p.get("devstyles") === "1" || p.get("dev") === "1") return true;
+    } catch (e) {}
+    return false;
+  }
+  function isDevDriveStylesEnabled() { return hasDevDriveStylesFlag(); }
+  function canUseDriveStyle(styleId) {
+    styleId = normalizeDriveStyle(styleId);
+    if (styleId === "brake") return true;
+    return !!(window.NeonApp && window.NeonApp.devDriveStylesEnabled && window.NeonApp.devDriveStylesEnabled());
+  }
+  function effectiveDriveStyle() { var wanted = getDriveStyle(); return canUseDriveStyle(wanted) ? wanted : "brake"; }
+  function setDriveStyle(id) { var next = normalizeDriveStyle(id); if (!canUseDriveStyle(next)) next = "brake"; try { localStorage.setItem(DRIVE_STYLE_KEY, next); } catch (e) {} return next; }
+  function currentSimConfig() { return (Sim.makeConfig ? Sim.makeConfig(effectiveDriveStyle()) : Sim.CONFIG); }
+  function isExperimentalDriveStyle() { return effectiveDriveStyle() !== "brake"; }
+
   function fmtTime(sec) {
     if (sec == null || !isFinite(sec)) return "--:--.--";
     var m = Math.floor(sec / 60), s = Math.floor(sec % 60), cs = Math.floor((sec - Math.floor(sec)) * 100);
@@ -124,7 +148,8 @@
     var sign = sec < 0 ? "-" : "+";
     return sign + Math.abs(sec).toFixed(2);
   }
-  function bestKey() { return "neonlap_best_" + currentTrackId + variantKey(); }
+  function driveStyleKeyPart() { var ds = effectiveDriveStyle(); return ds === "brake" ? "" : ("_" + ds); }
+  function bestKey() { return "neonlap_best_" + currentTrackId + variantKey() + driveStyleKeyPart(); }
   function loadBest() {
     try {
       var raw = localStorage.getItem(bestKey());
@@ -136,7 +161,7 @@
   }
 
   // ---------- statistieken + dagmissies (lokaal, per track) ----------
-  function statsKey() { return trackData ? "neonlap_stats_" + currentTrackId + variantKey() : null; }
+  function statsKey() { return trackData ? "neonlap_stats_" + currentTrackId + variantKey() + driveStyleKeyPart() : null; }
   function loadStats() {
     var def = { attempts: 0, finishes: 0, pbSet: 0, clean: 0, aheadHalf: 0, bestSegs: [null, null, null] };
     try {
@@ -144,13 +169,18 @@
       if (!raw) return def;
       var s = JSON.parse(raw);
       Object.keys(def).forEach(function (k) { if (typeof s[k] !== "number" && k !== "bestSegs") s[k] = def[k]; });
-      if (!Array.isArray(s.bestSegs) || s.bestSegs.length !== 4) s.bestSegs = [null, null, null, null];
+      if (!Array.isArray(s.bestSegs)) s.bestSegs = [null, null, null];
+      if (s.bestSegs.length !== 3) {
+        var b = [null, null, null];
+        for (var i = 0; i < 3 && i < s.bestSegs.length; i++) if (typeof s.bestSegs[i] === "number") b[i] = s.bestSegs[i];
+        s.bestSegs = b;
+      }
       return s;
     } catch (e) { return def; }
   }
   function saveStats() { try { if (stats && statsKey()) localStorage.setItem(statsKey(), JSON.stringify(stats)); } catch (e) {} }
 
-  function lastKey() { return trackData ? "neonlap_last_" + currentTrackId + variantKey() : null; }
+  function lastKey() { return trackData ? "neonlap_last_" + currentTrackId + variantKey() + driveStyleKeyPart() : null; }
   function loadLast() {
     try {
       var raw = trackData && localStorage.getItem(lastKey());
@@ -1110,6 +1140,7 @@
       if (submitState.detail === "guest") return t("submitNotSubmittedGuest") + " · " + t("signInToSubmit");
       if (submitState.detail === "network") return t("submitNotSubmittedNetwork") + " · " + t("submitRetryOnline");
       if (submitState.detail === "error") return t("submitNotSubmittedError", { error: submitState.message || "offline" });
+      if (submitState.detail === "experimental-style") return submitState.message || "Experimental drive style (local test only, not submitted)";
       return t("submitNotSubmittedOffline");
     }
     return t("submitUnknown");
@@ -1228,7 +1259,7 @@
     // old mirror-Friday behaviour for practice.
     var spline = (!remote && variant === "mirror")
       ? data.spline.map(function (p) { return [-p[0], p[1]]; }) : data.spline;
-    model = new Sim.TrackModel(spline);
+    model = new Sim.TrackModel(spline, currentSimConfig());
     accent = data.accent_color || "#00ffcc";
     document.documentElement.style.setProperty("--accent", accent);
     // Ghost-link (?ghost=) alleen accepteren als hij op déze track finisht.
@@ -1800,7 +1831,7 @@
     return t > 0.001 && t < 0.999 && u > 0.001 && u < 0.999;
   }
   function trackMetrics(data) {
-    var m = new Sim.TrackModel(data.spline);
+    var m = new Sim.TrackModel(data.spline, currentSimConfig());
     var bestRun = 0, run = 0, i;
     for (i = 0; i < m.samples.length; i++) {
       if (m.limitAt(m.cum[i]) >= 66) {
@@ -2055,8 +2086,19 @@
   // Reference-only time upload; the Worker re-simulates the inputs. Local PB
   // and stats are already saved before this is ever called.
   function submitRun(runInputs, claimedMs) {
-    if (!Api || !runToken) return;
-    var token = runToken, seq = runSeq;
+    if (!Api) return;
+    if (isExperimentalDriveStyle()) {
+      submitState = { key: "not-submitted", detail: "experimental-style", message: "Experimental drive style (local test only, not submitted)" };
+      renderSubmitStatus();
+      return;
+    }
+    var token = runToken || (trackSource === "server" && cachedRunToken(currentDateStr, currentTrackId));
+    if (!token) {
+      submitState = { key: "not-submitted", detail: "missing-token", message: t("notSignedIn") || "Sign in to submit" };
+      renderSubmitStatus();
+      return;
+    }
+    var seq = runSeq;
     submitState = { key: "submitting" };
     renderSubmitStatus();
     Api.uploadRun(token, runInputs, claimedMs).then(function (res) {
@@ -2663,6 +2705,27 @@
     }
   });
 
+  function applyDriveStyle(id) {
+    var next = setDriveStyle(id);
+    if (trackData && trackData.spline) {
+      var spline = (!(trackSource === 'server') && variant === 'mirror')
+        ? trackData.spline.map(function (p) { return [-p[0], p[1]]; }) : trackData.spline;
+      model = new Sim.TrackModel(spline, currentSimConfig());
+      best = loadBest();
+      lastRun = loadLast();
+      stats = loadStats();
+      resetRun();
+    }
+    syncDriveStyleUi();
+    return next;
+  }
+  function syncDriveStyleUi() {
+    var sel = document.getElementById('driveStyleSelect');
+    if (sel) sel.value = effectiveDriveStyle();
+    var note = document.getElementById('driveStyleNote');
+    if (note) note.hidden = !isExperimentalDriveStyle();
+  }
+
   // Public bridge (used by app.js and tests)
   var publicApi = {
     startRace: startRace,
@@ -2683,6 +2746,10 @@
       [el.soundVolume, el.pauseSoundVolume].forEach(function (s) { if (s) s.value = soundVolume; });
     },
     getSoundVolume: function () { return soundVolume; },
+    getDriveStyle: function () { return effectiveDriveStyle(); },
+    setDriveStyle: function (id) { return applyDriveStyle(id); },
+    isExperimentalDriveStyle: function () { return isExperimentalDriveStyle(); },
+    driveStyles: function () { return (Sim.DRIVE_STYLES ? Object.keys(Sim.DRIVE_STYLES) : ["brake"]); },
     getFinishData: finishData,
     dispatchFinish: function () { renderFinishText(); },
     state: function () {

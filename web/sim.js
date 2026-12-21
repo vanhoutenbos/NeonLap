@@ -37,9 +37,26 @@
     WALL_FACTOR: 0.62,    // snelheidsfactor per muurhit
     KAPPA_MAX: 1 / 14,    // klem op |kappa| (generator-cusps -> geen radius <14)
     SAMPLE_STEP: 2,       // units tussen spline-samples
-    SMOOTH_RADIUS: 5,     // samples (x2 units) — wist generator-lusjes (r~4) weg
+    SMOOTH_RADIUS: 5,     // samples (x2 units) wist generator-lusjes (r~4) weg
     CURV_WINDOW: 3        // samples (+-6 units) voor kromming (piek-gevoelig)
   };
+
+  // Experimental drive-style overrides (hidden/testing only). Default = current behavior.
+  var DRIVE_STYLES = {
+    brake: { id: "brake", label: "Brake (current)", overrides: {} },
+    coast: { id: "coast", label: "Coast / lift-off", overrides: { BRAKE: 24, DRAG: 2.8 } },
+    soft_brake: { id: "soft_brake", label: "Soft brake", overrides: { BRAKE: 45, DRAG: 1.8 } }
+  };
+
+  function makeConfig(styleId) {
+    var base = {};
+    Object.keys(CONFIG).forEach(function (k) { base[k] = CONFIG[k]; });
+    var style = DRIVE_STYLES[styleId] || DRIVE_STYLES.brake;
+    var ov = style.overrides || {};
+    Object.keys(ov).forEach(function (k) { base[k] = ov[k]; });
+    base.DRIVE_STYLE = style.id;
+    return base;
+  }
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function wrapAngle(a) {
@@ -68,7 +85,8 @@
   }
 
   function TrackModel(rawPoints, cfg) {
-    this.cfg = cfg || CONFIG;
+    if (typeof cfg === "string") this.cfg = makeConfig(cfg);
+    else this.cfg = cfg || CONFIG;
     var pts = normalizePoints(rawPoints);
     var n = pts.length, i;
 
@@ -301,7 +319,8 @@
   }
 
   var api = {
-    CONFIG: CONFIG, TrackModel: TrackModel, createState: createState,
+    CONFIG: CONFIG, DRIVE_STYLES: DRIVE_STYLES, makeConfig: makeConfig,
+    TrackModel: TrackModel, createState: createState,
     step: step, worldPos: worldPos, makeInputPlayer: makeInputPlayer,
     simulate: simulate, clamp: clamp
   };

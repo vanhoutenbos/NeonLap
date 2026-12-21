@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=50">
-<link rel="stylesheet" href="/leaderboard.css?v=50">
+<link rel="stylesheet" href="/style.css?v=54">
+<link rel="stylesheet" href="/leaderboard.css?v=54">
 </head>
 <body>
 
@@ -360,6 +360,15 @@
           <span data-i18n="volume">Volume</span>
           <input type="range" id="soundVolume" min="0" max="100" value="100" class="volume-slider" aria-label="Volume">
         </div>
+        <div class="setting-row" id="devDriveStyleRow" hidden>
+          <span>Drive style (test)</span>
+          <select id="driveStyleSelect" class="select" aria-label="Drive style">
+            <option value="brake">Brake (current)</option>
+            <option value="coast">Coast / lift-off</option>
+            <option value="soft_brake">Soft brake</option>
+          </select>
+        </div>
+        <p id="driveStyleNote" class="sub" hidden style="margin-top:-4px;">Experimental mode: local testing only, runs are not submitted to leaderboard.</p>
       </section>
 
       <section class="card">
@@ -563,7 +572,7 @@
 <script src="/share-card.js"></script>
 <script src="/car-design.js"></script>
 <script src="/leaderboard.js"></script>
-<script src="/game.js?v=50"></script>
-<script src="/app.js?v=50"></script>
+<script src="/game.js?v=54"></script>
+<script src="/app.js?v=54"></script>
 </body>
 </html>
