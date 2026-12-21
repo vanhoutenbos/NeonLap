@@ -589,6 +589,42 @@ Acceptance criteria:
 - Previewing never grants ownership or charges Flux; buying still requires an explicit confirmation.
 - If a preview fails to load, the store shows a clear error/fallback without blocking browsing or purchase.
 
+## US-ECO-009 - More missions with visible rewards
+
+*Priority:* P2 - after the core loop and economy are stable
+
+As a player, I want a varied set of missions that shows me what I can earn, so that I have short-term goals and understand why playing is rewarding.
+
+Acceptance criteria:
+- A mission set rotates (e.g. a few daily and weekly missions) from a larger pool, with examples such as: finish N races, set a personal best, do a clean run with no wall hits, improve a sector time, race a ghost, share a result, or play on consecutive days.
+- Each mission shows its title, description, progress (e.g. "3 / 5"), reward (Flux amount and/or cosmetic) and state (in progress / claimable / claimed).
+- Rewards are visible before playing, and a completed mission clearly highlights the claim action; claiming shows a confirmation with the amount granted.
+- Missions are granted exactly once per rotation: claiming is idempotent, survives reload, and never double-pays.
+- Progress only counts legitimate play on the daily track (practice does not count), and missions never affect leaderboard position or grant gameplay advantages.
+- No mission requires watching an ad, spending money, or losing a race; ad-free players see the same missions.
+- Missions reset on the UTC day/week boundary with a visible countdown or reset notice.
+- Completing a mission can show a small in-game toast/badge, and the menu shows the number of claimable rewards.
+- Missions are available in EN/NL/DE, readable on a small phone screen, and progress is announced for screen readers.
+- If a mission fails to load, the rest of the game still works and the missions card shows a retry state.
+
+## US-ECO-010 - Unlock achievements and profile badges
+
+*Priority:* P2 - after the core loop and economy are stable
+
+As a player, I want achievements that unlock cosmetic profile logos and badges, so that I have long-term goals and a way to show what I have done.
+
+Acceptance criteria:
+- A data-driven achievement catalog exists (id, title, description, icon, hidden/visible, progress target, reward) and is easy to extend without touching game logic.
+- Example achievements: first finish, 10 and 100 finishes, first clean run, 10 clean runs, 7 and 30-day streak, beat your PB 5 times, improve every sector, try all tracks, share a result.
+- Achievements show progress and locked/unlocked state on the profile screen; hidden achievements stay secret until unlocked.
+- Unlocking shows a toast/badge on the results screen, is granted exactly once (idempotent), persists across reloads, and never double-pays.
+- Rewards can be Flux and/or cosmetic profile logos, badges or avatar frames; unlocked items are browsable and equippable from the profile.
+- The equipped logo/badge appears on the profile chip and leaderboard row where supported.
+- All rewards are cosmetic only: no effect on speed, handling, hitbox, timing or leaderboard position.
+- Signed-in accounts sync unlocks server-side (authoritative) with a local fallback; guests keep local unlocks and can merge them on sign-in.
+- Available in EN/NL/DE, accessible (progress announced, never color-only), and usable on small screens.
+- Achievement processing never blocks the race loop; on failure gameplay continues and unlocks retry later.
+
 ---
 
 # Epic 9 — Monetisation
@@ -989,3 +1025,24 @@ Acceptance criteria:
 - No outdated logo remains in deployed pages, manifest, shared images or profile avatars.
 - Assets are original/licensed, optimized (SVG where possible) and have an obvious file naming scheme.
 
+
+---
+
+# Epic 15 - Retention and daily return
+
+## US-RET-001 - A clear reason to come back tomorrow
+
+*Priority:* P1 - before public promotion
+
+As a returning player, I want a visible next goal and a reason to play again tomorrow, so that Neon Lap becomes part of my daily routine instead of a one-off try.
+
+Acceptance criteria:
+- The play menu shows today's track, the UTC reset countdown, my current day streak and the next streak milestone.
+- The results screen teases what is next ("new track tomorrow", "streak continues tomorrow", next mission/achievement progress) without blocking the result or share flow.
+- A missed day is handled kindly: the streak can freeze/repair once (clearly explained) or restarts with a clear message; no dark-pattern guilt screens.
+- Daily missions (US-ECO-009) and achievements (US-ECO-010) provide short- and long-term goals, and the menu shows how many rewards are claimable.
+- Optional daily reminder notification is offered only after real engagement, can be turned off in one tap, and respects the OS permission choice (US-NOT-001/US-NOT-002).
+- A weekly recap (best time, races, streak, achievements) is available from the profile.
+- Comeback after a break shows a friendly "what changed" summary (new tracks, cosmetics) instead of a penalty.
+- Retention events are measured (day 1/7/30 return, streak length) without creepy tracking and respect consent rules (US-ANA-002, US-LEGAL-002).
+- Everything works offline-first for guests; signing in is optional and never required to keep playing daily.
