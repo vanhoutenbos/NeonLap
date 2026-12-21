@@ -41,6 +41,8 @@ The MVP should validate repeat use before expanding monetisation or content syst
 10. Notifications
 11. Practice and seasonal content
 12. Creator tools and community moderation
+13. Legal, privacy & consent readiness
+14. Brand and launch presence
 
 ---
 
@@ -964,3 +966,26 @@ Acceptance criteria:
 - Store builds provide an in-app account deletion path where required (Apple).
 - Store metadata includes privacy/support/terms links.
 - No "Do Not Sell/Share" dark patterns; user choices are respected.
+
+
+---
+
+# Epic 14 - Brand and launch presence
+
+## US-BRAND-001 - One logo, everywhere
+
+*Priority:* P1 - before public promotion/store launch
+
+As a player or visitor, I want to recognise Neon Lap instantly wherever I find it, so that I trust it is the same game and community.
+
+Acceptance criteria:
+- One master logo is created (SVG source plus PNG exports) with light/dark and monochrome variants; source files are kept in the repo (e.g. `web/brand/`) and documented.
+- Web/PWA uses it consistently: header brand mark, favicon, `icon-192.png`, `icon-512.png`, maskable icon, Apple touch icon, `manifest.webmanifest` icons and theme colors.
+- Social preview uses the logo: Open Graph/Twitter card image with logo and tagline.
+- Discord uses it: server icon, invite embed/banner where used, and the community CTA stays consistent.
+- Google surfaces use it: OAuth consent screen branding (name + logo) and the AdSense site icon/favicon match.
+- GitHub/other profiles use the same avatar and social preview.
+- Store listings (later, ties into H2) reuse the same assets: Play Store/App Store icon, feature graphic and screenshots.
+- No outdated logo remains in deployed pages, manifest, shared images or profile avatars.
+- Assets are original/licensed, optimized (SVG where possible) and have an obvious file naming scheme.
+
