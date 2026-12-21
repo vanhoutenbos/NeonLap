@@ -515,9 +515,27 @@
   window.addEventListener("popstate", routeChanged);
   window.addEventListener("hashchange", routeChanged);
 
+  // Map unicode small-caps (ᴅᴀ... style names) to plain ASCII so
+  // "ᴅᴀᴋᴘᴀᴧ" matches "dakpan".
+  var OWNER_NAME_CHARS = {
+    "\u1D00": "a", "\u0299": "b", "\u1D04": "c", "\u1D05": "d", "\u1D07": "e",
+    "\uA730": "f", "\u0262": "g", "\u029C": "h", "\u026A": "i", "\u1D0A": "j",
+    "\u1D0B": "k", "\u029F": "l", "\u1D0D": "m", "\u0274": "n", "\u1D0F": "o",
+    "\u1D18": "p", "\u0280": "r", "\uA731": "s", "\u1D1B": "t", "\u1D1C": "u",
+    "\u1D20": "v", "\u1D21": "w", "\u028F": "y", "\u1D22": "z"
+  };
+  function normalizeOwnerName(name) {
+    if (!name) return "";
+    var s = String(name).toLowerCase(), out = "";
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      out += OWNER_NAME_CHARS[ch] || ch;
+    }
+    return out.replace(/[^a-z0-9 ]/g, "").trim();
+  }
   function devDriveStylesAllowedByName(name) {
-    if (!name) return false;
-    var n = String(name).trim().toLowerCase();
+    var n = normalizeOwnerName(name);
+    if (!n) return false;
     // Owner convenience allowlist; can be expanded with account IDs later.
     return n === "jvh" || n === "jean-paul" || n === "jean paul" || n === "vanhoutenbos" || n === "dakpan";
   }
