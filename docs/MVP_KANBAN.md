@@ -340,8 +340,8 @@ Shared contract: `docs/SPRINT1_HANDOFF.md`. Shared calendar: `share/track-calend
 **Sprint 1 — “Real backend, real scores”**
 A1-A3, B1-B2, C1-C3, C5 (minimal) + P1.
 
-**Sprint 2 - "Public MVP loop"** (mostly done)
-C4 ✅, D1 ✅, D2 ✅, B3 ✅, E3 ✅ (minor HUD tweak shipped v45; phone confirm). Moved to Sprint 3: E2, F1-F2, H3 legal review.
+**Sprint 2 - "Public MVP loop"** ✅ CLOSED (phone-checked)
+C4 ✅, D1 ✅, D2 ✅, B3 ✅, E3 ✅ (v45 phone-confirmed). E2, F1-F2, H3 legal review moved to Sprint 3.
 
 **Sprint 3 - "Store-ready + carryover"**
 Carryover from Sprint 2: E2 track audit/rotation lock + phone playtest notes, F1 ad placement rules, F2 web ad integration, H3 legal owner review.

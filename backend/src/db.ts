@@ -117,14 +117,7 @@ export async function storeRun(env: Env, run: Omit<RunRecord, "id">): Promise<st
   const sectorMs = (i: number): number | null =>
     typeof sectors[i] === "number" && isFinite(sectors[i] as number) ? sectors[i] as number : null;
 
-  const row = await env.DB.prepare(
-    `INSERT INTO runs
-      (id, user_id, day, track_id, token, variant, sim_version, inputs,
-       claimed_time_ms, verified_time_ms, status, honeypot_filled,
-       inputs_length, input_span_ms, sector1_ms, sector2_ms, sector3_ms, sector4_ms)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     RETURNING id`
-  ).bind(
+  const baseArgs = [
     randomId(20),
     run.user_id,
     run.day,
@@ -139,13 +132,35 @@ export async function storeRun(env: Env, run: Omit<RunRecord, "id">): Promise<st
     run.honeypot_filled,
     run.inputs_length,
     run.input_span_ms,
-    sectorMs(0),
-    sectorMs(1),
-    sectorMs(2),
-    sectorMs(3)
-  ).first() as any;
-  if (!row) throw new Error("Failed to store run");
-  return row.id as string;
+  ];
+
+  // 3 sectors (F1-style thirds). Fall back to legacy insert if sector columns
+  // are not migrated yet, so run submission still works.
+  try {
+    const row = await env.DB.prepare(
+      `INSERT INTO runs
+        (id, user_id, day, track_id, token, variant, sim_version, inputs,
+         claimed_time_ms, verified_time_ms, status, honeypot_filled,
+         inputs_length, input_span_ms, sector1_ms, sector2_ms, sector3_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id`
+    ).bind(...baseArgs, sectorMs(0), sectorMs(1), sectorMs(2)).first() as any;
+    if (!row) throw new Error("Failed to store run");
+    return row.id as string;
+  } catch (e: any) {
+    const msg = String(e && e.message || e);
+    if (!/no column|no such column|has no column/i.test(msg)) throw e;
+    const row = await env.DB.prepare(
+      `INSERT INTO runs
+        (id, user_id, day, track_id, token, variant, sim_version, inputs,
+         claimed_time_ms, verified_time_ms, status, honeypot_filled,
+         inputs_length, input_span_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id`
+    ).bind(...baseArgs).first() as any;
+    if (!row) throw new Error("Failed to store run");
+    return row.id as string;
+  }
 }
 
 function leaderboardFilter(options: {
@@ -190,7 +205,7 @@ export async function getLeaderboard(env: Env, options: {
   }));
 }
 
-/** Best single verified sector per sector (1..4) for the same board filter. */
+/** Best single verified sector per sector (1..3) for the same board filter. */
 export async function getBestSectors(env: Env, options: {
   day?: string;
   type: "global" | "region" | "friends";
@@ -199,21 +214,28 @@ export async function getBestSectors(env: Env, options: {
 }): Promise<Array<{ sector: number; user_id: string; display_name: string; time_ms: number }>> {
   const { clauses, binds } = leaderboardFilter(options);
 
-  const lookups = [1, 2, 3, 4].map(async (sector) => {
+  const lookups = [1, 2, 3].map(async (sector) => {
     const col = `r.sector${sector}_ms`;
-    const row = await env.DB.prepare(
-      `SELECT r.user_id, u.display_name, ${col} AS time_ms
-       FROM runs r JOIN users u ON u.id = r.user_id
-       WHERE ${clauses.join(" AND ")} AND ${col} IS NOT NULL
-       ORDER BY ${col} ASC, r.verified_time_ms ASC, r.user_id ASC
-       LIMIT 1`
-    ).bind(...binds).first() as any;
-    return row ? {
-      sector,
-      user_id: row.user_id,
-      display_name: row.display_name,
-      time_ms: row.time_ms,
-    } : null;
+    try {
+      const row = await env.DB.prepare(
+        `SELECT r.user_id, u.display_name, ${col} AS time_ms
+         FROM runs r JOIN users u ON u.id = r.user_id
+         WHERE ${clauses.join(" AND ")} AND ${col} IS NOT NULL
+         ORDER BY ${col} ASC, r.verified_time_ms ASC, r.user_id ASC
+         LIMIT 1`
+      ).bind(...binds).first() as any;
+      return row ? {
+        sector,
+        user_id: row.user_id,
+        display_name: row.display_name,
+        time_ms: row.time_ms,
+      } : null;
+    } catch (e: any) {
+      // Migration 0003 may not be applied yet; keep leaderboard working.
+      const msg = String(e && e.message || e);
+      if (/no column|no such column|has no column/i.test(msg)) return null;
+      throw e;
+    }
   });
 
   const rows = await Promise.all(lookups);

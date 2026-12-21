@@ -105,7 +105,8 @@
   var storeOpen = false;        // garage view visible
   var testOpen = false;
   var practiceTrackActive = false;
-  var SECTOR_FRACS = [0.25, 0.5, 0.75];
+  // 3 sectors (F1-style): S1 at 1/3, S2 at 2/3, S3 at finish.
+  var SECTOR_FRACS = [1 / 3, 2 / 3, 1];
   var sectorGhostTimes = null, sectorPlayerTimes = [null, null, null], sectorHideTimer = null;
   var audioCtx = null;
   var soundOn = true;
@@ -137,7 +138,7 @@
   // ---------- statistieken + dagmissies (lokaal, per track) ----------
   function statsKey() { return trackData ? "neonlap_stats_" + currentTrackId + variantKey() : null; }
   function loadStats() {
-    var def = { attempts: 0, finishes: 0, pbSet: 0, clean: 0, aheadHalf: 0, bestSegs: [null, null, null, null] };
+    var def = { attempts: 0, finishes: 0, pbSet: 0, clean: 0, aheadHalf: 0, bestSegs: [null, null, null] };
     try {
       var raw = trackData && localStorage.getItem(statsKey());
       if (!raw) return def;
@@ -234,11 +235,12 @@
       while (!st.finished && st.tick < skip) Sim.step(st, at(st.tick * 1000 / 60), model);
       while (!st.finished && st.tick < maxTick) {
         Sim.step(st, at(st.tick * 1000 / 60), model);
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 2; i++) {
           if (times[i] == null && st.progress >= model.length * SECTOR_FRACS[i]) times[i] = st.tick - skip;
         }
-        if (times[0] != null && times[1] != null && times[2] != null) break;
+        if (times[0] != null && times[1] != null) break;
       }
+      if (st.finished) times[2] = st.tick - skip;
       return times;
     } catch (e) { return null; }
   }
@@ -281,7 +283,7 @@
   }
   function checkSectors() {
     if (mode !== "racing" || !model) return;
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 2; i++) {
       if (sectorPlayerTimes[i] == null && player.progress >= model.length * SECTOR_FRACS[i]) {
         sectorPlayerTimes[i] = player.tick;
         var prev = i > 0 ? sectorPlayerTimes[i - 1] : 0;
@@ -2105,15 +2107,28 @@
       if (prevBestSec != null) prevBestSec = prevBestSec; // ongewijzigd
     }
     var prevSoB = null;
+    // S3 is the final segment (2/3 -> finish).
+    sectorPlayerTimes[2] = player.tick;
+    if (sectorGhostTimes && sectorGhostTimes[2] != null) {
+      var s3Prev = sectorPlayerTimes[1] != null ? sectorPlayerTimes[1] : 0;
+      setSectorHud(2, (player.tick - s3Prev) / 60, (player.tick - sectorGhostTimes[2]) / 60);
+    } else {
+      var s3PrevOnly = sectorPlayerTimes[1] != null ? sectorPlayerTimes[1] : 0;
+      setSectorHud(2, (player.tick - s3PrevOnly) / 60, null);
+    }
     if (stats) {
-      if (Array.isArray(stats.bestSegs) && stats.bestSegs.every(function (v) { return typeof v === "number"; })) {
-        prevSoB = stats.bestSegs[0] + stats.bestSegs[1] + stats.bestSegs[2] + stats.bestSegs[3];
+      if (Array.isArray(stats.bestSegs) && stats.bestSegs.length === 3 && stats.bestSegs.every(function (v) { return typeof v === "number"; })) {
+        prevSoB = stats.bestSegs[0] + stats.bestSegs[1] + stats.bestSegs[2];
       }
       stats.finishes++;
       if (player.wallHits === 0) stats.clean++;
-      var segs = [sectorPlayerTimes[0], sectorPlayerTimes[1] - sectorPlayerTimes[0], sectorPlayerTimes[2] - sectorPlayerTimes[1], player.tick - sectorPlayerTimes[2]];
-      if (!Array.isArray(stats.bestSegs) || stats.bestSegs.length !== 4) stats.bestSegs = [null, null, null, null];
-      segs.forEach(function (v, i) { if (typeof v === "number" && v > 0 && (stats.bestSegs[i] == null || v < stats.bestSegs[i])) stats.bestSegs[i] = v; });
+      var segs = [
+        sectorPlayerTimes[0],
+        sectorPlayerTimes[1] != null && sectorPlayerTimes[0] != null ? sectorPlayerTimes[1] - sectorPlayerTimes[0] : null,
+        sectorPlayerTimes[2] != null && sectorPlayerTimes[1] != null ? sectorPlayerTimes[2] - sectorPlayerTimes[1] : null
+      ];
+      if (!Array.isArray(stats.bestSegs) || stats.bestSegs.length !== 3) stats.bestSegs = [null, null, null];
+      segs.forEach(function (v, i) { if (typeof v === "number" && v > 0 && isFinite(v) && (stats.bestSegs[i] == null || v < stats.bestSegs[i])) stats.bestSegs[i] = v; });
       saveStats();
     }
     var earned = 10 + (player.wallHits === 0 ? 5 : 0) + (isPB ? 10 : 0) + Math.min(5, styleCount);

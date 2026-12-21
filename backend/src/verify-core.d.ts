@@ -9,7 +9,7 @@ export interface VerificationResult {
   status: "verified" | "rejected";
   reason?: string;
   verified_time_ms?: number;
-  /** Four sector durations in ms (25/50/75% checkpoints); sums to verified_time_ms. */
+  /** Three sector durations in ms (1/3 and 2/3 checkpoints); sums to verified_time_ms. */
   sector_times_ms?: number[];
   span_ms?: number;
 }

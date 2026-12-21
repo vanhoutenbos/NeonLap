@@ -15,8 +15,8 @@
   var MAX_SPAN_MS = 120000;
   var DEFAULT_TOLERANCE_MS = 250;
   var MAX_SIM_SECONDS = 300;
-  // Same checkpoints as the in-game HUD: 4 sectors split at 25/50/75%.
-  var SECTOR_FRACS = [0.25, 0.5, 0.75];
+  // Same checkpoints as the in-game HUD: 3 sectors split at 1/3 and 2/3 (F1-style).
+  var SECTOR_FRACS = [1 / 3, 2 / 3];
 
   function readInput(raw) {
     if (Array.isArray(raw)) return { t: raw[0], a: raw[1] };
@@ -56,7 +56,7 @@
     return { ok: true, span_ms: span };
   }
 
-  // Replay the run and capture the four sector durations. When the sim exposes
+  // Replay the run and capture the three sector durations. When the sim exposes
   // its step API we walk the exact same fixed-timestep loop as Sim.simulate,
   // recording the tick at each sector checkpoint; otherwise fall back to
   // simulate() and omit sector data.
@@ -75,7 +75,7 @@
     var state = sim.createState(model);
     var at = sim.makeInputPlayer(inputs);
     var maxTicks = Math.floor(MAX_SIM_SECONDS * 60);
-    var splitTicks = [null, null, null];
+    var splitTicks = [null, null];
 
     while (!state.finished && state.tick < maxTicks) {
       sim.step(state, at(state.tick * 1000 / 60), model);
@@ -87,8 +87,8 @@
     }
 
     var sectors = null;
-    if (state.finished && splitTicks[0] !== null && splitTicks[1] !== null && splitTicks[2] !== null) {
-      var boundaries = [splitTicks[0], splitTicks[1], splitTicks[2], state.tick];
+    if (state.finished && splitTicks[0] !== null && splitTicks[1] !== null) {
+      var boundaries = [splitTicks[0], splitTicks[1], state.tick];
       var prevCum = 0;
       var ok = true;
       var out = [];
