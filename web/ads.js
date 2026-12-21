@@ -46,7 +46,7 @@
     return false;
   }
 
-  function createH5Provider(clientId) {
+  function createH5Provider(clientId, testMode) {
     var configured = false;
     function configure() {
       var g = h5Api();
@@ -62,6 +62,13 @@
         var g = h5Api();
         ensureH5Script(clientId);
         configure();
+        if (testMode) {
+          // Test mode: consent message still loads with the tag, but no real
+          // interstitial is requested from Google.
+          var testInfo = { breakStatus: "testMode" };
+          if (opts.adBreakDone) opts.adBreakDone(testInfo);
+          return Promise.resolve({ provider: "h5", shown: false, info: testInfo });
+        }
         if (!clientId || typeof g.adBreak !== "function") {
           var notReady = { breakStatus: "notReady" };
           if (opts.adBreakDone) opts.adBreakDone(notReady);
@@ -127,7 +134,7 @@
   function createProvider(cfg) {
     cfg = cfg || {};
     if (!cfg.enabled) return createStubProvider();
-    if (cfg.provider === "h5") return createH5Provider(cfg.clientId);
+    if (cfg.provider === "h5") return createH5Provider(cfg.clientId, cfg.testMode);
     if (cfg.provider === "admob") return createAdMobProvider(cfg.admobInterstitialId);
     return createStubProvider();
   }
