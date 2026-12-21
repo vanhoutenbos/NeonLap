@@ -33,7 +33,10 @@
     if (typeof g.adBreak !== "function") {
       g.adBreak = function (o) { g.adsbygoogle.push(o); };
     }
-    if (g.__neonlapH5Loaded || (typeof document === "undefined")) return !!g.__neonlapH5Loaded;
+    if (g.__neonlapH5Loaded) return true;
+    if (typeof document === "undefined") return false;
+    // The AdSense tag may already be in index.html (site verification / CMP).
+    if (document.querySelector('script[src*="adsbygoogle.js"]')) { g.__neonlapH5Loaded = true; return true; }
     if (!document.querySelector('script[data-neonlap-ads="h5"]')) {
       var s = document.createElement("script");
       s.async = true;
