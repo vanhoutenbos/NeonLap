@@ -8,7 +8,7 @@
     enabled: false,          // master kill-switch
     provider: "h5",          // "h5" (AdSense H5 Games Ads) | "admob" | "stub"
     testMode: true,          // use Google test client id / no real requests
-    clientId: "",            // AdSense publisher id, e.g. "ca-pub-1234567890123456"
+    clientId: "ca-pub-3059216769615228", // AdSense publisher id (public, not a secret)
     admobInterstitialId: "", // AdMob interstitial unit id (store build, later)
     unlockAfter: 7,          // completed daily races before the very first ad
     everyN: 5,               // after the first ad: every N completed races
