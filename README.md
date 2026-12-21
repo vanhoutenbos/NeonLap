@@ -112,6 +112,11 @@ cd web
 npx wrangler pages deploy . --project-name=neonlap-frontend --branch=production
 ```
 
+Automated deploy: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+runs the tests on PRs and deploys the Worker + Pages app on pushes to `main` (or
+manually via `workflow_dispatch`). One-time token/environment setup and security
+notes: [`docs/GITHUB_ACTIONS_DEPLOY.md`](docs/GITHUB_ACTIONS_DEPLOY.md).
+
 Before deploying the web app, bump `CACHE_VERSION` in `web/sw.js` (and the
 `?v=` asset tags in `web/index.html`). Point your
 Worker route/custom domain and the Pages custom domain at the right DNS names,
