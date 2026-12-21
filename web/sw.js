@@ -1,6 +1,6 @@
-﻿/* Neon Lap service worker â€” cache-first voor de game-shell, tracks worden
+﻿/* Neon Lap service worker — cache-first voor de game-shell, tracks worden
    runtime gecached. Bump CACHE_VERSION bij elke release. */
-var CACHE_VERSION = "neonlap-v52";
+var CACHE_VERSION = "neonlap-v53";
 var CORE = [
   "./",
   "index.html",
