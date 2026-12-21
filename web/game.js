@@ -291,45 +291,156 @@
       osc.start(t0); osc.stop(t0 + dur + 0.02);
     } catch (e) {}
   }
-  // ---------- adaptief motorgeluid: versnellingen + sub-oscillator ----------
-  // Eén kale zaagtand klonk eentonig. Nu: toerental dat per versnelling
-  // oploopt en bij elke shift even inzakt, een sub-oscillator een octaaf
-  // lager voor body, en een filter dat meebeweegt met gas/rem.
-  var engineOsc = null, engineOsc2 = null, engineGain = null, engineFilter = null, engineLfo = null, engineLfoGain = null, masterGain = null;
+  // ---------- adaptief motorgeluid: gelaagd, met versnellingen ----------
+  // Eén kale zaagtand klonk eentonig en irriteerde op langere runs. Nu een
+  // kleine motor-opbouw: twee zachte zaagtanden (fundamental + harmonische),
+  // een driehoek-sub voor body, een rustige ruislaag voor snelheid/wind en
+  // twee langzame LFO's voor beweging. Bij elke versnelling zakt het toerental
+  // even in en dempt het volume kort, zodat het patroon niet statisch voelt.
+  var engineOsc = null, engineOsc2 = null, engineOsc3 = null, engineGain = null,
+      engineFilter = null, engineLfo = null, engineLfoGain = null, masterGain = null,
+      engineOscGain = null, engineSubGain = null, engineHarmGain = null,
+      engineTrem = null, engineSweep = null, engineSweepGain = null,
+      engineNoiseSrc = null, engineNoiseFilter = null, engineNoiseGain = null,
+      enginePanner = null, engineNoiseBuf = null,
+      engineLastGear = -1, engineShiftAt = 0, engineLastSf = 0, engineAccel = 0;
+
+  function engineNoiseBuffer(ac) {
+    if (engineNoiseBuf) return engineNoiseBuf;
+    try {
+      var seconds = 2;
+      var len = Math.floor(ac.sampleRate * seconds);
+      var buf = ac.createBuffer(1, len, ac.sampleRate);
+      var data = buf.getChannelData(0);
+      var last = 0;
+      for (var i = 0; i < len; i++) {
+        // Bruine ruis: minder sissend/hard dan witte ruis.
+        last = last * 0.985 + (Math.random() * 2 - 1) * 0.015;
+        data[i] = last * 6;
+      }
+      // Crossfade de staart naar het begin zodat de loop geen tik geeft.
+      var fade = Math.floor(len * 0.06);
+      for (var j = 0; j < fade; j++) {
+        var mix = j / fade;
+        data[len - fade + j] = data[len - fade + j] * (1 - mix) + data[j] * mix;
+      }
+      engineNoiseBuf = buf;
+      return buf;
+    } catch (e) { return null; }
+  }
+
   function startEngineAudio() {
     var ac = ensureAudio();
     if (!ac || engineOsc) return;
     try {
       engineOsc = ac.createOscillator();
       engineOsc2 = ac.createOscillator();
+      engineOsc3 = ac.createOscillator();
+      engineOscGain = ac.createGain();
+      engineSubGain = ac.createGain();
+      engineHarmGain = ac.createGain();
       engineFilter = ac.createBiquadFilter();
+      engineTrem = ac.createGain();
       engineGain = ac.createGain();
       engineLfo = ac.createOscillator();
       engineLfoGain = ac.createGain();
+      engineSweep = ac.createOscillator();
+      engineSweepGain = ac.createGain();
+      engineNoiseSrc = ac.createBufferSource();
+      engineNoiseFilter = ac.createBiquadFilter();
+      engineNoiseGain = ac.createGain();
+
       engineOsc.type = "sawtooth";
-      engineOsc.frequency.value = 70;
-      engineOsc2.type = "square";
-      engineOsc2.frequency.value = 35;
+      engineOsc.frequency.value = 68;
+      engineOsc2.type = "triangle";
+      engineOsc2.frequency.value = 34;
+      engineOsc3.type = "sawtooth";
+      engineOsc3.frequency.value = 136;
+      engineOscGain.gain.value = 0.5;
+      engineSubGain.gain.value = 0.85;
+      engineHarmGain.gain.value = 0.1;
+
       engineFilter.type = "lowpass";
-      engineFilter.frequency.value = 420;
-      engineFilter.Q.value = 2.5;
+      engineFilter.frequency.value = 520;
+      engineFilter.Q.value = 0.8; // geen schelle resonantiepiek
+
+      engineTrem.gain.value = 0.92;
       engineGain.gain.value = 0;
+
       engineLfo.type = "sine";
-      engineLfo.frequency.value = 9; // lichte ruwheid op het filter
-      engineLfoGain.gain.value = 55;
-      engineLfo.connect(engineLfoGain); engineLfoGain.connect(engineFilter.frequency);
-      engineOsc.connect(engineFilter); engineOsc2.connect(engineFilter);
-      engineFilter.connect(engineGain); engineGain.connect(masterGain);
-      engineOsc.start(); engineOsc2.start(); engineLfo.start();
-    } catch (e) { engineOsc = null; engineOsc2 = null; engineGain = null; engineFilter = null; engineLfo = null; engineLfoGain = null; }
+      engineLfo.frequency.value = 4.2; // rustige motor-chug, snelheid varieert dit
+      engineLfoGain.gain.value = 0.08;
+      engineLfo.connect(engineLfoGain);
+      engineLfoGain.connect(engineTrem.gain);
+
+      engineSweep.type = "sine";
+      engineSweep.frequency.value = 0.23; // langzame toonbeweging tegen eentonigheid
+      engineSweepGain.gain.value = 75;
+      engineSweep.connect(engineSweepGain);
+      engineSweepGain.connect(engineFilter.frequency);
+
+      var noise = engineNoiseBuffer(ac);
+      if (noise) {
+        engineNoiseSrc.buffer = noise;
+        engineNoiseSrc.loop = true;
+        engineNoiseFilter.type = "bandpass";
+        engineNoiseFilter.frequency.value = 900;
+        engineNoiseFilter.Q.value = 0.7;
+        engineNoiseGain.gain.value = 0;
+        engineNoiseSrc.connect(engineNoiseFilter);
+        engineNoiseFilter.connect(engineNoiseGain);
+        engineNoiseGain.connect(engineTrem);
+      }
+
+      engineOsc.connect(engineOscGain); engineOscGain.connect(engineFilter);
+      engineOsc2.connect(engineSubGain); engineSubGain.connect(engineFilter);
+      engineOsc3.connect(engineHarmGain); engineHarmGain.connect(engineFilter);
+      engineFilter.connect(engineTrem);
+      engineTrem.connect(engineGain);
+
+      if (typeof ac.createStereoPanner === "function") {
+        enginePanner = ac.createStereoPanner();
+        enginePanner.pan.value = 0;
+        engineGain.connect(enginePanner);
+        enginePanner.connect(masterGain);
+      } else {
+        enginePanner = null;
+        engineGain.connect(masterGain);
+      }
+
+      engineOsc.start(); engineOsc2.start(); engineOsc3.start();
+      engineLfo.start(); engineSweep.start();
+      if (noise) engineNoiseSrc.start();
+
+      engineLastGear = -1;
+      engineShiftAt = ac.currentTime;
+      engineLastSf = 0;
+      engineAccel = 0;
+    } catch (e) {
+      stopEngineAudio();
+    }
   }
+
   function stopEngineAudio() {
     if (!engineOsc) return;
     try { engineOsc.stop(); engineOsc.disconnect(); } catch (e) {}
     try { if (engineOsc2) { engineOsc2.stop(); engineOsc2.disconnect(); } } catch (e) {}
+    try { if (engineOsc3) { engineOsc3.stop(); engineOsc3.disconnect(); } } catch (e) {}
+    try { if (engineNoiseSrc) { engineNoiseSrc.stop(); engineNoiseSrc.disconnect(); } } catch (e) {}
     try { if (engineLfo) { engineLfo.stop(); engineLfo.disconnect(); } } catch (e) {}
-    engineOsc = null; engineOsc2 = null; engineGain = null; engineFilter = null; engineLfo = null; engineLfoGain = null;
+    try { if (engineSweep) { engineSweep.stop(); engineSweep.disconnect(); } } catch (e) {}
+    try { if (enginePanner) enginePanner.disconnect(); } catch (e) {}
+    [engineOscGain, engineSubGain, engineHarmGain, engineFilter, engineTrem,
+      engineGain, engineLfoGain, engineSweepGain, engineNoiseFilter, engineNoiseGain]
+      .forEach(function (node) { try { if (node) node.disconnect(); } catch (e) {} });
+    engineOsc = null; engineOsc2 = null; engineOsc3 = null;
+    engineOscGain = null; engineSubGain = null; engineHarmGain = null;
+    engineGain = null; engineFilter = null; engineLfo = null; engineLfoGain = null;
+    engineTrem = null; engineSweep = null; engineSweepGain = null;
+    engineNoiseSrc = null; engineNoiseFilter = null; engineNoiseGain = null;
+    enginePanner = null;
   }
+
   function updateEngineAudio() {
     if (!engineOsc || !engineGain || !audioCtx || !player) return;
     try {
@@ -338,12 +449,42 @@
       var rpm = sf >= 1 ? 1 : 0.3 + 0.7 * (gearFloat - gear); // zakt in bij elke shift
       var lead = ghost ? (player.progress - ghost.progress) / 60 : 0;
       lead = Math.max(-1, Math.min(1, lead));
+
+      var delta = sf - engineLastSf;
+      engineLastSf = sf;
+      engineAccel = engineAccel * 0.86 + Math.max(-1, Math.min(1, delta * 90)) * 0.14;
+
       var tNow = audioCtx.currentTime;
-      var freq = 48 + rpm * 150 + gear * 6 + (pressed ? 9 : -7) + lead * 10;
-      engineOsc.frequency.setTargetAtTime(freq, tNow, 0.07);
-      if (engineOsc2) engineOsc2.frequency.setTargetAtTime(freq / 2, tNow, 0.07);
-      engineFilter.frequency.setTargetAtTime(280 + rpm * 700 + (pressed ? 320 : 0), tNow, 0.09);
-      engineGain.gain.setTargetAtTime(soundOn && mode === "racing" ? 0.02 + rpm * 0.02 + sf * 0.014 : 0, tNow, 0.1);
+      if (gear !== engineLastGear) {
+        engineLastGear = gear;
+        engineShiftAt = tNow;
+      }
+      // Korte dip na een schakelmoment: het toerental valt terug en pakt weer op.
+      var shiftAge = tNow - engineShiftAt;
+      var shiftDip = shiftAge < 0.22 ? 0.5 + 0.5 * (shiftAge / 0.22) : 1;
+
+      var freq = 52 + rpm * 138 + gear * 7 + (pressed ? 8 : -6) + lead * 9 + engineAccel * 10;
+      engineOsc.frequency.setTargetAtTime(freq, tNow, 0.055);
+      if (engineOsc2) engineOsc2.frequency.setTargetAtTime(freq / 2, tNow, 0.055);
+      if (engineOsc3) engineOsc3.frequency.setTargetAtTime(freq * 2.006, tNow, 0.055);
+
+      var filterFreq = 360 + rpm * 520 + (pressed ? 260 : 0) + sf * 180 + engineAccel * 120;
+      engineFilter.frequency.setTargetAtTime(filterFreq, tNow, 0.08);
+      if (engineLfo) engineLfo.frequency.setTargetAtTime(3.6 + rpm * 2.2, tNow, 0.2);
+      if (engineNoiseFilter) engineNoiseFilter.frequency.setTargetAtTime(700 + sf * 1100 + (pressed ? 250 : 0), tNow, 0.1);
+      if (engineNoiseGain) {
+        var gravel = player.surface === "gravel" ? 0.02 : 0;
+        engineNoiseGain.gain.setTargetAtTime(0.006 + sf * 0.014 + gravel, tNow, 0.12);
+      }
+
+      var vol = 0.018 + rpm * 0.014 + sf * 0.010;
+      var active = soundOn && mode === "racing";
+      engineGain.gain.setTargetAtTime(active ? vol * shiftDip : 0, tNow, 0.08);
+
+      if (enginePanner && model) {
+        var pan = Math.max(-1, Math.min(1, player.lat / model.cfg.TRACK_HALF)) * 0.22;
+        enginePanner.pan.setTargetAtTime(pan, tNow, 0.12);
+      }
     } catch (e) {}
   }
 
@@ -1518,7 +1659,14 @@
     soundOn = !soundOn;
     try { localStorage.setItem("neonlap_sound", soundOn ? "on" : "off"); } catch (e) {}
     updateSoundBtn();
-    if (soundOn) { ensureAudio(); beep(660, 0.09, "sine", 0, 0.1); startMusic(); }
+    if (soundOn) {
+      ensureAudio();
+      beep(660, 0.09, "sine", 0, 0.1);
+      startMusic();
+      if (mode === "racing") startEngineAudio();
+    } else if (engineGain && audioCtx) {
+      try { engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05); } catch (e) {}
+    }
   }
   [el.soundBtn, el.pauseSoundBtn].forEach(function (btn) {
     if (!btn) return;
