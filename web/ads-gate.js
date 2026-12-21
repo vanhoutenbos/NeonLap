@@ -30,9 +30,10 @@
       var settled = false;
       var done = typeof opts.onDone === "function" ? opts.onDone : function () {};
       function finish(result) {
-        if (settled) return;
-        settled = true;
-        done(result);
+        if (!settled) {
+          settled = true;
+          done(result);
+        }
         return result;
       }
       if (!enabled() || !rules || !consent || !provider) {
