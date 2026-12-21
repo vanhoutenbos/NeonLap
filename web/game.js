@@ -2054,7 +2054,10 @@
       submitStatus: data.submitStatus,
       statsText: data.statsText,
       trackId: currentTrackId,
-      day: currentDateStr
+      day: currentDateStr,
+      runSeq: runSeq,
+      // Ads only count daily-track races; practice/test/archive never do.
+      kind: (practiceTrackActive || testOpen || !isTodaysRace()) ? "practice" : "daily"
     });
     // Navigate to results screen when race finishes (routed UI)
     if (window.NeonNav && typeof window.NeonNav.navigate === "function") {

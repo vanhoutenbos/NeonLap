@@ -1,6 +1,6 @@
 ﻿/* Neon Lap service worker — cache-first voor de game-shell, tracks worden
    runtime gecached. Bump CACHE_VERSION bij elke release. */
-var CACHE_VERSION = "neonlap-v56";
+var CACHE_VERSION = "neonlap-v57";
 var CORE = [
   "./",
   "index.html",
@@ -17,6 +17,11 @@ var CORE = [
   "car-design.js",
   "leaderboard.js",
   "leaderboard.css",
+  "ads-config.js",
+  "ads-rules.js",
+  "consent.js",
+  "ads.js",
+  "ads-gate.js",
   "legal/privacy.html",
   "legal/privacy.nl.html",
   "legal/privacy.de.html",

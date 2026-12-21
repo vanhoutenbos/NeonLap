@@ -270,5 +270,6 @@
     "telemetryAria": "Sector telemetry",
     "wbNoRecord": "No record yet"
   },
-  "cookiesLink": "Cookies"
+  "cookiesLink": "Cookies",
+  "cookiePreferences": "Cookie preferences"
 }

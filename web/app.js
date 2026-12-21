@@ -248,10 +248,34 @@
     });
   }
 
+  // Ads: config + rules + consent + provider are wired in ads-gate.js.
+  var adsGate = (window.NeonAdsGate && window.NeonAdsConfig)
+    ? window.NeonAdsGate.createGate()
+    : null;
+  var lastAdRunSeq = null;
+
+  // Leaving the results screen is the only ad moment. Never during a run,
+  // countdown, or on the PB/reward screen itself.
+  function leaveResults(action) {
+    if (!adsGate || typeof action !== "function") { if (action) action(); return; }
+    var ran = false;
+    function run() { if (ran) return; ran = true; action(); }
+    adsGate.maybeShowInterstitial({
+      name: "results-exit",
+      kind: "daily",
+      onDone: run
+    }).then(run, run);
+  }
+
   // Listen for race-finished events from game.js to populate the results screen
   window.addEventListener("neonlap:race-finished", function (ev) {
     if (!ev.detail) return;
     var d = ev.detail;
+    // Count each run once: renderFinishText can re-dispatch (e.g. language switch).
+    if (adsGate && d.kind === "daily" && d.runSeq !== lastAdRunSeq) {
+      lastAdRunSeq = d.runSeq;
+      adsGate.recordRaceCompleted({ kind: "daily" });
+    }
     var rt = $("#resultsTime");
     if (rt) rt.textContent = d.timeText || (d.timeSec !== undefined ? fmtTime(d.timeSec) : "0:00.00");
     var rd = $("#resultsDelta");
@@ -431,15 +455,19 @@
     // Results screen actions
     var again = $("#resultsAgainBtn");
     if (again) again.addEventListener("click", function () {
-      var g = game(); if (g && g.restart) g.restart();
-      navigate("/play/race");
+      leaveResults(function () {
+        var g = game(); if (g && g.restart) g.restart();
+        navigate("/play/race");
+      });
     });
     var ghostBtn = $("#resultsGhostBtn");
     if (ghostBtn) ghostBtn.addEventListener("click", function () {
-      var g = game();
-      if (g && g.setGhostSource) g.setGhostSource("pb");
-      if (g && g.restart) g.restart();
-      navigate("/play/race");
+      leaveResults(function () {
+        var g = game();
+        if (g && g.setGhostSource) g.setGhostSource("pb");
+        if (g && g.restart) g.restart();
+        navigate("/play/race");
+      });
     });
     var shareBtn = $("#resultsShareBtn");
     if (shareBtn) shareBtn.addEventListener("click", function () {
@@ -448,7 +476,9 @@
       else document.dispatchEvent(new CustomEvent("neonlap:share"));
     });
     var menuBtn = $("#resultsMenuBtn");
-    if (menuBtn) menuBtn.addEventListener("click", function () { navigate("/play"); });
+    if (menuBtn) menuBtn.addEventListener("click", function () {
+      leaveResults(function () { navigate("/play"); });
+    });
 
     var goToTrack = $("#goToTrackBtn");
     if (goToTrack) goToTrack.addEventListener("click", function () {
@@ -486,6 +516,11 @@
       var other = $("#pauseSettingsPanel");
       if (panel) panel.classList.toggle("hidden");
       if (other) other.classList.add("hidden");
+    });
+
+    var cookiePrefs = $("#cookiePrefsBtn");
+    if (cookiePrefs) cookiePrefs.addEventListener("click", function () {
+      if (adsGate) adsGate.openPreferences();
     });
   }
 
