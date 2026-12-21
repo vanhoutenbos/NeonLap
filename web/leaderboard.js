@@ -172,7 +172,7 @@
       var time = toFiniteNumber(r.time_ms);
       if (sector === null || time === null || time <= 0) continue;
       var s = Math.floor(sector);
-      if (s < 1 || s > 4 || seen[s]) continue;
+      if (s < 1 || s > 3 || seen[s]) continue;
       seen[s] = true;
       var name = r.display_name !== null && r.display_name !== undefined
         ? String(r.display_name).trim()
@@ -598,7 +598,7 @@
       "lbSectorsTitle", "Best sector times"
     )));
     var grid = makeEl("div", "lb-sector-grid");
-    for (var sector = 1; sector <= 4; sector++) {
+    for (var sector = 1; sector <= 3; sector++) {
       var best = findSectorBest(sector);
       var me = !!(best && isViewerEntry(best));
       var card = makeEl("div", "lb-sector" + (me ? " lb-sector-me" : ""));

@@ -165,7 +165,7 @@ verified run per `(user_id, day, track_id)` is used for ranking.
 **Response:** `{ "type": "global", "day": "2026-12-16", "results": [{ "user_id": "...", "display_name": "...", "time_ms": 42433, "rank": 1 }], "sector_bests": [{ "sector": 1, "user_id": "...", "display_name": "...", "time_ms": 10123 }] }`
 
 `results` ranks each driver's best verified lap. `sector_bests` holds the best
-single sector per sector (1–4, split at 1/3 and 2/3 (3 sectors, F1-style)) among verified runs for the
+single sector per sector (1–3, split at 1/3 and 2/3, F1-style) among verified runs for the
 same day/filter; sectors without data (e.g. legacy runs) are omitted.
 
 ---
