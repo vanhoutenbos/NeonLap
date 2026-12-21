@@ -27,6 +27,7 @@
     viewer: { signedIn: false, id: null, name: null, profileUnavailable: false },
     status: "idle", // idle | loading | ready | error
     results: [],
+    track: null,
     error: null,
     seq: 0,
     lastFocus: null
@@ -87,11 +88,34 @@
   }
 
   function normalizeDay(day) {
+    var today = todayUtc();
     if (typeof day === "string") {
       var s = day.trim();
-      if (isValidDay(s)) return s;
+      if (isValidDay(s)) return s > today ? today : s;
     }
-    return todayUtc();
+    return today;
+  }
+
+  function shiftDay(day, delta) {
+    var cal = global.NeonTrackCalendar;
+    if (cal && typeof cal.shiftDateStr === "function") {
+      try { return cal.shiftDateStr(day, delta); } catch (e) {}
+    }
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || "");
+    if (!m) return day;
+    return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + delta * 86400000)
+      .toISOString().slice(0, 10);
+  }
+
+  function normalizeTrack(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var id = raw.track_id !== undefined && raw.track_id !== null ? String(raw.track_id).trim() : "";
+    if (!id) return null;
+    return {
+      track_id: id,
+      feel_label: raw.feel_label !== undefined && raw.feel_label !== null ? String(raw.feel_label).trim() : "",
+      variant: raw.variant !== undefined && raw.variant !== null ? String(raw.variant).trim() : ""
+    };
   }
 
   // milliseconds -> m:ss.cc (floor to centiseconds so we never round down a
@@ -208,6 +232,22 @@
 
   // ---------- data loading ----------
 
+  // Track context is a nice-to-have: it never blocks or fails the board.
+  function loadTrack(seq, day, api) {
+    if (!api || typeof api.getTodayTrack !== "function") return;
+    Promise.resolve().then(function () {
+      return api.getTodayTrack(day);
+    }).then(function (track) {
+      if (seq !== state.seq || !state.open) return;
+      state.track = normalizeTrack(track);
+      renderTrack();
+    }, function () {
+      if (seq !== state.seq || !state.open) return;
+      state.track = null;
+      renderTrack();
+    });
+  }
+
   function load() {
     if (!state.open) return Promise.resolve(false);
     var seq = ++state.seq;
@@ -215,11 +255,14 @@
     state.error = null;
     state.viewer = guestViewer();
     state.results = [];
+    state.track = null;
     render();
     ensureFocusInDialog();
 
     var api = getApi();
     var day = state.day;
+
+    loadTrack(seq, day, api);
 
     var viewerPromise = loadViewer(api).then(null, function () { return guestViewer(); });
 
@@ -296,6 +339,8 @@
     var day = state.day || todayUtc();
     var isToday = day === todayUtc();
     ui.dayEl.textContent = (isToday ? t("lbToday", "Today") + " · " : "") + day;
+    renderTrack();
+    renderDayNav();
 
     var loading = state.status === "loading";
     ui.body.setAttribute("aria-busy", loading ? "true" : "false");
@@ -304,6 +349,67 @@
 
     renderBanner();
     renderBody();
+  }
+
+  function renderTrack() {
+    if (!ui || !ui.trackEl) return;
+    var track = state.track;
+    if (!track) {
+      ui.trackEl.textContent = "";
+      ui.trackEl.hidden = true;
+      return;
+    }
+    var text = t("lbTrack", "Track") + " " + track.track_id;
+    if (track.feel_label) text += " · " + track.feel_label;
+    if (track.variant) text += " · " + track.variant;
+    ui.trackEl.textContent = text;
+    ui.trackEl.hidden = false;
+  }
+
+  function renderDayNav() {
+    if (!ui || !ui.dateInput) return;
+    var today = todayUtc();
+    var day = state.day || today;
+    if (ui.dateInput.value !== day) ui.dateInput.value = day;
+    ui.dateInput.max = today;
+    var atToday = day >= today;
+    ui.nextBtn.disabled = atToday;
+    ui.todayBtn.disabled = atToday;
+  }
+
+  // ---------- day navigation ----------
+
+  function goToDay(day) {
+    if (!isValidDay(day)) {
+      renderDayNav();
+      return;
+    }
+    var today = todayUtc();
+    if (day > today) day = today;
+    if (day === state.day) {
+      renderDayNav();
+      return;
+    }
+    state.day = day;
+    if (state.open) load();
+    else render();
+  }
+
+  function onDayInputChange() {
+    if (!ui || !ui.dateInput) return;
+    goToDay(ui.dateInput.value);
+  }
+
+  function onPrevDay() {
+    goToDay(shiftDay(state.day || todayUtc(), -1));
+  }
+
+  function onNextDay() {
+    goToDay(shiftDay(state.day || todayUtc(), 1));
+  }
+
+  function onTodayDay() {
+    goToDay(todayUtc());
   }
 
   function renderBanner() {
@@ -349,9 +455,13 @@
       var badge = makeEl("span", "lb-you-badge", t("lbYou", "You"));
       badge.setAttribute("aria-hidden", "true");
       banner.appendChild(badge);
-    } else {
+    } else if (state.day === todayUtc()) {
       banner.appendChild(makeEl("span", "lb-banner-msg", t(
         "lbNotRanked", "Not on today's board yet — finish a verified run"
+      )));
+    } else {
+      banner.appendChild(makeEl("span", "lb-banner-msg", t(
+        "lbNotRankedDay", "Not on this day's board yet — finish a verified run"
       )));
     }
   }
@@ -407,7 +517,35 @@
       return;
     }
 
+    var winner = buildWinner();
+    if (winner) body.appendChild(winner);
     body.appendChild(buildTable());
+  }
+
+  function buildWinner() {
+    var winner = null;
+    for (var i = 0; i < state.results.length; i++) {
+      var r = state.results[i];
+      if (r && r.rank === 1) { winner = r; break; }
+    }
+    if (!winner) winner = state.results[0];
+    if (!winner) return null;
+
+    var me = isViewerEntry(winner);
+    var card = makeEl("div", "lb-winner" + (me ? " lb-winner-me" : ""));
+    var icon = makeEl("span", "lb-winner-icon", "★");
+    icon.setAttribute("aria-hidden", "true");
+    card.appendChild(icon);
+
+    var info = makeEl("div", "lb-winner-info");
+    info.appendChild(makeEl("span", "lb-winner-kicker", t("lbWinner", "Winner")));
+    var name = makeEl("span", "lb-winner-name", winner.display_name);
+    if (me) name.appendChild(makeEl("span", "lb-you-badge", t("lbYou", "You")));
+    info.appendChild(name);
+    card.appendChild(info);
+
+    card.appendChild(makeEl("span", "lb-winner-time", formatTime(winner.time_ms)));
+    return card;
   }
 
   function buildTable() {
@@ -694,6 +832,10 @@
     var dayEl = makeEl("div", "lb-day");
     dayEl.id = "lb-day";
     heading.appendChild(dayEl);
+    var trackEl = makeEl("div", "lb-track");
+    trackEl.id = "lb-track";
+    trackEl.hidden = true;
+    heading.appendChild(trackEl);
 
     var closeBtn = makeEl("button", "lb-iconbtn lb-close", "×");
     closeBtn.type = "button";
@@ -710,6 +852,62 @@
     });
     head.appendChild(heading);
     head.appendChild(closeBtn);
+
+    var dayNav = makeEl("div", "lb-daynav");
+    dayNav.setAttribute("role", "group");
+    dayNav.setAttribute("aria-label", t("lbPickDay", "Choose day"));
+
+    var prevBtn = makeEl("button", "lb-iconbtn lb-daystep lb-day-prev", "‹");
+    prevBtn.type = "button";
+    prevBtn.id = "lb-prev-day";
+    prevBtn.setAttribute("aria-label", t("lbPrevDay", "Previous day"));
+    prevBtn.title = t("lbPrevDay", "Previous day");
+    prevBtn.addEventListener("click", function (ev) {
+      if (ev) {
+        if (ev.cancelable) ev.preventDefault();
+        ev.stopPropagation();
+      }
+      onPrevDay();
+    });
+
+    var dayPick = makeEl("div", "lb-daypick");
+    var dateInput = doc.createElement("input");
+    dateInput.type = "date";
+    dateInput.className = "lb-date";
+    dateInput.id = "lb-date";
+    dateInput.setAttribute("aria-label", t("lbPickDay", "Choose day"));
+    dateInput.addEventListener("change", onDayInputChange);
+
+    var todayBtn = makeEl("button", "lb-btn lb-today", t("lbTodayBtn", "Today"));
+    todayBtn.type = "button";
+    todayBtn.id = "lb-today";
+    todayBtn.addEventListener("click", function (ev) {
+      if (ev) {
+        if (ev.cancelable) ev.preventDefault();
+        ev.stopPropagation();
+      }
+      onTodayDay();
+    });
+
+    dayPick.appendChild(dateInput);
+    dayPick.appendChild(todayBtn);
+
+    var nextBtn = makeEl("button", "lb-iconbtn lb-daystep lb-day-next", "›");
+    nextBtn.type = "button";
+    nextBtn.id = "lb-next-day";
+    nextBtn.setAttribute("aria-label", t("lbNextDay", "Next day"));
+    nextBtn.title = t("lbNextDay", "Next day");
+    nextBtn.addEventListener("click", function (ev) {
+      if (ev) {
+        if (ev.cancelable) ev.preventDefault();
+        ev.stopPropagation();
+      }
+      onNextDay();
+    });
+
+    dayNav.appendChild(prevBtn);
+    dayNav.appendChild(dayPick);
+    dayNav.appendChild(nextBtn);
 
     var note = makeEl("p", "lb-note", t("lbNote", "Verified runs only · UTC day"));
     note.id = "lb-note";
@@ -740,6 +938,7 @@
     foot.appendChild(refreshBtn);
 
     panel.appendChild(head);
+    panel.appendChild(dayNav);
     panel.appendChild(note);
     panel.appendChild(banner);
     panel.appendChild(body);
@@ -758,6 +957,11 @@
       overlay: overlay,
       panel: panel,
       dayEl: dayEl,
+      trackEl: trackEl,
+      dateInput: dateInput,
+      prevBtn: prevBtn,
+      nextBtn: nextBtn,
+      todayBtn: todayBtn,
       banner: banner,
       body: body,
       footNote: footNote,
