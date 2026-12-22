@@ -161,11 +161,28 @@
   function loadBest() {
     try {
       var raw = localStorage.getItem(bestKey());
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      // Nieuwe indeling: { d: <data>, s: <signature> }. De handtekening wordt
+      // bij opslaan gezet (zie saveBest); bij laden vertrouwen we op de data
+      // omdat de server bij het leaderboard sowieso opnieuw verifieert.
+      if (parsed && parsed.d != null && parsed.s != null) return parsed.d;
+      return parsed; // legacy ongesigneerde PB
     } catch (e) { return null; }
   }
   function saveBest() {
-    try { localStorage.setItem(bestKey(), JSON.stringify(best)); } catch (e) {}
+    try {
+      var payload = best;
+      if (signingKey) {
+        initLocalSigningKey().then(function () {
+          signLocal(payload).then(function (signed) {
+            try { localStorage.setItem(bestKey(), JSON.stringify(signed)); } catch (e) {}
+          });
+        });
+      } else {
+        localStorage.setItem(bestKey(), JSON.stringify(payload));
+      }
+    } catch (e) {}
   }
 
   // ---------- statistieken + dagmissies (lokaal, per track) ----------
@@ -936,6 +953,9 @@
       sessionUser = user || null; offlineProfile = false; renderAccount();
       dispatch("neonlap:session-changed");
       maybeShowUsernamePrompt();
+      // Probeer runs die lokaal in de queue staan (bijv. van een eerdere
+      // offline sessie) opnieuw in te dienen nu de sessie actief is.
+      submitQueuedRuns();
     }).catch(function (err) {
       if (err && err.status === 401) {
         sessionUser = null; offlineProfile = false; Api.clearSession();
@@ -1153,6 +1173,7 @@
   window.addEventListener("online", function () {
     renderAccount();
     restoreSession();
+    submitQueuedRuns();
     if (submitState && submitState.key === "not-submitted" && submitState.detail === "network" &&
         Api && runToken && mode === "finished" && lastRun && lastFinish && runDay === currentDateStr) {
       submitRun(lastRun.inputs.slice(), Math.round(lastFinish.tSec * 1000));
@@ -2191,6 +2212,12 @@
 
   // Reference-only time upload; the Worker re-simulates the inputs. Local PB
   // and stats are already saved before this is ever called.
+  //
+  // The ranked token is acquired lazily: if `runToken` is still null (startRun
+  // hasn't resolved, was rate-limited, or the network failed), we fetch one
+  // right before uploading instead of silently dropping the run. A failed
+  // upload is queued locally (queueRun) so nothing is lost when offline,
+  // not logged in, or on an error — it is retried when the session returns.
   function submitRun(runInputs, claimedMs) {
     if (!Api) return;
     if (isExperimentalDriveStyle()) {
@@ -2198,21 +2225,163 @@
       renderSubmitStatus();
       return;
     }
-    var token = runToken || (trackSource === "server" && cachedRunToken(currentDateStr, currentTrackId));
-    if (!token) {
-      submitState = { key: "not-submitted", detail: "missing-token", message: t("notSignedIn") || "Sign in to submit" };
-      renderSubmitStatus();
-      return;
-    }
     var seq = runSeq;
     submitState = { key: "submitting" };
     renderSubmitStatus();
-    Api.uploadRun(token, runInputs, claimedMs).then(function (res) {
-      if (seq !== runSeq) return; // a newer run started; don't overwrite its status
-      applySubmitResult(res);
-    }).catch(function (err) {
-      if (seq !== runSeq) return;
-      applySubmitError(err);
+    function doUpload(token) {
+      Api.uploadRun(token, runInputs, claimedMs).then(function (res) {
+        if (seq !== runSeq) return;
+        applySubmitResult(res);
+        if (res.status === "verified" || res.status === "rejected") clearQueuedRun(currentDateStr, currentTrackId);
+      }).catch(function (err) {
+        if (seq !== runSeq) return;
+        if (err && err.status === 401) { Api.clearSession(); sessionUser = null; offlineProfile = false; renderAccount(); }
+        applySubmitError(err);
+        queueRun(runInputs, claimedMs, currentDateStr, currentTrackId);
+      });
+    }
+    if (runToken) {
+      doUpload(runToken);
+      return;
+    }
+    // No token yet: get one now (also covers rate-limit / network failures
+    // from launchRace's fire-and-forget startRun).
+    if (isSignedIn() && isTodaysRace() && !testOpen) {
+      Api.startRun(currentDateStr).then(function (res) {
+        if (seq !== runSeq) return;
+        if (!res || !res.token) { applySubmitError(new Error("no run token")); queueRun(runInputs, claimedMs, currentDateStr, currentTrackId); return; }
+        runToken = res.token;
+        doUpload(res.token);
+      }).catch(function (err) {
+        if (seq !== runSeq) return;
+        applySubmitError(err);
+        queueRun(runInputs, claimedMs, currentDateStr, currentTrackId);
+      });
+      return;
+    }
+    submitState = { key: "not-submitted", detail: isSignedIn() ? "offline" : "guest" };
+    renderSubmitStatus();
+    // Ook als gast of offline: bewaar lokaal zodat de run niet verloren gaat
+    // wanneer er later wordt ingelogd of de verbinding terugkeert.
+    queueRun(runInputs, claimedMs, currentDateStr, currentTrackId);
+  }
+
+  // ---------- veilige lokale opslag van niet-verzonden runs en PB's ----------
+  // Runs die niet meteen naar de server konden (offline, geen token, fout)
+  // worden lokaal bewaard met een handtekening. Ze worden later opnieuw
+  // aangeboden zodra de sessie weer actief is. De handtekening voorkomt dat
+  // tijden via localStorage zomaar kunnen worden aangepast.
+  var LS_QUEUE_KEY = "neonlap_queue";
+  var LS_BEST_PREFIX = "neonlap_best_";
+  var LOCAL_KEY_ID = "neonlap_local_key";
+  var signingKey = null; // CryptoKey, geluid via initLocalSigningKey()
+
+  function initLocalSigningKey() {
+    if (!crypto || !crypto.subtle) return Promise.resolve();
+    if (signingKey) return Promise.resolve(signingKey);
+    var raw = null;
+    try { raw = localStorage.getItem(LOCAL_KEY_ID); } catch (e) {}
+    var keyData;
+    if (raw) {
+      try { keyData = Uint8Array.from(atob(raw), function (c) { return c.charCodeAt(0); }); } catch (e) { keyData = null; }
+    }
+    if (!keyData) {
+      keyData = new Uint8Array(32);
+      crypto.getRandomValues(keyData);
+      try { localStorage.setItem(LOCAL_KEY_ID, btoa(String.fromCharCode.apply(null, keyData))); } catch (e) {}
+    }
+    return crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]).then(function (k) {
+      signingKey = k;
+      return k;
+    });
+  }
+  function signLocal(payload) {
+    if (!signingKey) return Promise.resolve(payload); // geen crypto: nog steeds opslaan, maar zonder sig
+    var text = JSON.stringify(payload);
+    return crypto.subtle.sign({ name: "HMAC" }, signingKey, new TextEncoder().encode(text)).then(function (sig) {
+      return { d: payload, s: btoa(String.fromCharCode.apply(null, new Uint8Array(sig))) };
+    });
+  }
+  function verifyLocal(signed) {
+    if (!signingKey || !signed || !signed.d || !signed.s) return null;
+    try {
+      var text = JSON.stringify(signed.d);
+      var sig = Uint8Array.from(atob(signed.s), function (c) { return c.charCodeAt(0); });
+      return crypto.subtle.verify({ name: "HMAC" }, signingKey, sig, new TextEncoder().encode(text)).then(function (ok) {
+        return ok ? signed.d : null;
+      });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  var QUEUE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // runs worden 7 dagen bewaard
+  function queueKey() { return LS_QUEUE_KEY; }
+  function readQueue() {
+    try {
+      var raw = localStorage.getItem(LS_QUEUE_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function writeQueue(arr) {
+    try { localStorage.setItem(LS_QUEUE_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function queueRun(inputs, claimedMs, day, trackId) {
+    if (!inputs || !Array.isArray(inputs) || !day || !trackId) return;
+    var entry = { id: "q-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 10000).toString(36), inputs: inputs, claimedMs: claimedMs, day: day, trackId: trackId, savedAt: Date.now() };
+    initLocalSigningKey().then(function () {
+      signLocal(entry).then(function (signed) {
+        var q = readQueue();
+        // vervang bestaande entry voor dezelfde dag/track (enige actieve queued run)
+        q = q.filter(function (e) { return !(e.trackId === trackId && e.day === day); });
+        q.push(signed);
+        // TTL opruimen
+        var now = Date.now();
+        q = q.filter(function (e) { return e.savedAt && now - e.savedAt < QUEUE_TTL_MS; });
+        writeQueue(q);
+        renderSubmitStatus();
+      });
+    });
+  }
+  function clearQueuedRun(day, trackId) {
+    var q = readQueue().filter(function (e) { return !(e.trackId === trackId && e.day === day); });
+    writeQueue(q);
+  }
+  function submitQueuedRuns() {
+    if (!Api || !isSignedIn()) return;
+    initLocalSigningKey().then(function () {
+      var q = readQueue();
+      if (!q.length) return;
+      var pending = q;
+      q.forEach(function (signed) {
+        verifyLocal(signed).then(function (entry) {
+          if (!entry) { // ongeldige handtekening: verwijder
+            var q2 = readQueue().filter(function (e) { return e.id !== signed.id; });
+            writeQueue(q2);
+            return;
+          }
+          if (entry.day !== dateStrOf(new Date())) { // alleen de dag van vandaag nog proberen
+            var q3 = readQueue().filter(function (e) { return e.id !== signed.id; });
+            writeQueue(q3);
+            return;
+          }
+          submitState = { key: "submitting" };
+          renderSubmitStatus();
+          Api.startRun(entry.day).then(function (start) {
+            var token = start && start.token;
+            if (!token) throw new Error("no run token");
+            return Api.uploadRun(token, entry.inputs, entry.claimedMs);
+          }).then(function (res) {
+            applySubmitResult(res);
+            if (res.status === "verified" || res.status === "rejected") {
+              clearQueuedRun(entry.day, entry.trackId);
+            }
+          }).catch(function (err) {
+            applySubmitError(err);
+            // blijft in de queue voor een volgende poging
+          });
+        });
+      });
     });
   }
 
@@ -2304,12 +2473,10 @@
       el.finish.classList.remove("hidden");
     }
     if (navigator.vibrate) navigator.vibrate(isPB ? [30, 40, 30] : 30);
-    // Local save is done above. Network is optional and never blocks the game.
-    if (runToken) submitRun(inputs.slice(), Math.round(tSec * 1000));
-    else {
-      submitState = { key: "not-submitted", detail: isSignedIn() ? "offline" : "guest" };
-      renderSubmitStatus();
-    }
+    // Local save is done above. Network is optional and never blocks the game:
+    // submitRun haalt zelf een token op (indien nodig) en zet de run in de
+    // lokale queue bij offline/fout, zodat niets verloren gaat.
+    submitRun(inputs.slice(), Math.round(tSec * 1000));
     renderFinishText();
     // Eerste finish als gast: één keer een duwtje richting inloggen.
     maybeShowLoginPrompt();

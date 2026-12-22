@@ -118,7 +118,7 @@ before seeding. `sim.js` is never forked: both client and Worker use
 ## 3. Run start / upload
 
 ### POST /run-start
-Requires auth. Rate limit: 1 per 30s per account **and** IP; 20/day per account.
+Requires auth. Rate limit: 30 per 30s per account **and** IP; 100/day per account.
 **Body (optional):** `{ "day": "YYYY-MM-DD" }` (default: today UTC).
 
 Creates a single-use `run_tokens` row binding token → user → day → track.

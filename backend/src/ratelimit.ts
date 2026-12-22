@@ -38,16 +38,24 @@ export async function rateLimitCheck(
   return true;
 }
 
-/** Separate bucket for uploads: starting a run must never block its upload. */
+/**
+ * Separate bucket for uploads: starting a run must never block its upload.
+ *
+ * Limits are per account (and per IP as a backstop). A racing lap takes
+ * ~40s, so players legitimately start+upload several runs per minute. The
+ * old 1-per-30s limit meant lap 2's `startRun` was rate-limited within 30s
+ * of lap 1, leaving `runToken` null and the run unsubmittable. The limits
+ * below still stop burst spam while allowing normal back-to-back racing.
+ */
 export async function rateLimitBucket(env: Env, userId: string | undefined, ip: string | undefined, suffix: string): Promise<boolean> {
   if (userId) {
-    if (!await rateLimitCheck(env, `acct:${userId}:${suffix}`, 1, 30 * 1000)) return false;
+    if (!await rateLimitCheck(env, `acct:${userId}:${suffix}`, 30, 30 * 1000)) return false;
   }
   if (ip) {
-    if (!await rateLimitCheck(env, `ip:${ip}:${suffix}`, 1, 30 * 1000)) return false;
+    if (!await rateLimitCheck(env, `ip:${ip}:${suffix}`, 10, 30 * 1000)) return false;
   }
   if (userId) {
-    if (!await rateLimitCheck(env, `acct:${userId}:${suffix}-day`, 20, 24 * 60 * 60 * 1000)) return false;
+    if (!await rateLimitCheck(env, `acct:${userId}:${suffix}-day`, 100, 24 * 60 * 60 * 1000)) return false;
   }
   return true;
 }
