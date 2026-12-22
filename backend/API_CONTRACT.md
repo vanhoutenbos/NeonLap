@@ -29,9 +29,11 @@ Discord accounts are separate `users` rows (`auth_provider` = `google` /
 Exchanges the code, creates the user/session, then:
 
 - with a valid `return_to`: `302 Location: <return_to>?auth_token=<session_token>`
-  (plus an HttpOnly session cookie);
+  (plus an HttpOnly session cookie); a brand-new account also gets
+  `&welcome=1` so the web app can ask the player to pick a username;
 - without one (dev compatibility):
-  `{ "user": {...}, "session_token": "..." }` plus the cookie.
+  `{ "user": {...}, "session_token": "...", "welcome": true }` (the flag only
+  for a new account) plus the cookie.
 
 `state` is untrusted input; the return URL is re-validated against the allowlist
 before any redirect, so no open redirect is possible.
@@ -60,7 +62,20 @@ Same behaviour as the Google callback (302 with `auth_token`, or JSON fallback):
 
 ### GET /me
 Requires `Authorization: Bearer <session_token>` (cookie also accepted).
-**Response:** `{ "id": "...", "display_name": "...", "region": null, "created_at": "..." }`
+**Response:** `{ "id": "...", "display_name": "...", "name_changed_at": null, "region": null, "created_at": "..." }`
+
+New accounts get a generated display name (`SwiftOtter42`); the Google/Discord
+profile name is never stored or shown.
+
+### PATCH /me
+Requires auth. **Body:** `{ "display_name": "..." }`
+
+Rules: 3–20 characters after trimming/collapsing spaces, starting with a letter
+or number, then letters, numbers, spaces or `_ - . '`. The stable user id never
+changes, only the public display name (leaderboard entries update with it).
+
+**Response:** the same shape as `GET /me`, with `name_changed_at` set.
+**400** `{ "error": "Username must be 3-20 characters: ..." }` for an invalid name.
 
 ### POST /logout
 Invalidates the session token and clears the cookie.

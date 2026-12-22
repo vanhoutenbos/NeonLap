@@ -51,10 +51,13 @@ whole service-worker install (web-only deploys).
   `neonlap_display_name`. Every request sends `Authorization: Bearer <token>`; a `401`
   clears the session automatically.
 - `consumeAuthTokenFromUrl()` — reads `?auth_token=` (or `?session_token=`) after the
-  OAuth callback redirect, stores it and removes it from the address bar.
+  OAuth callback redirect, stores it and removes it (plus `?welcome=`) from the address
+  bar. `consumeWelcome()` reports the one-time sign-up flag so the app can prompt for a
+  username.
 - `login()` — `POST /auth/google { return_to: current page URL }`, then navigates to the
   returned `auth_url`.
-- `logout()`, `me()`.
+- `logout()`, `me()`, `updateName(name)` (`PATCH /me { display_name }`; the name shown on
+  the leaderboard, never the Google/Discord profile name).
 - `getTodayTrack(day?)` — `/tracks/today` or `/tracks?day=YYYY-MM-DD`; 3 s timeout.
 - `startRun(day?)`, `uploadRun(token, inputs, claimedMs)`.
 - `getLeaderboard(day?, type?)` — helper only; **no leaderboard UI in Sprint 1**.

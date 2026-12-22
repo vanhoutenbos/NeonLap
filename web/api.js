@@ -15,6 +15,7 @@
   var DEV_BASE = "http://127.0.0.1:8787";
   var DEFAULT_TIMEOUT_MS = 5000;
   var forcedBase = null;
+  var pendingWelcome = false;
 
   function ApiError(status, message, data) {
     this.name = "ApiError";
@@ -80,19 +81,29 @@
   // The Worker redirects back to the web page with ?auth_token=... (Sprint 1
   // handoff). Older Workers answer /auth/google/callback with JSON instead;
   // in that case no token reaches the web origin (see WEB_INTEGRATION.md).
+  // New accounts also carry ?welcome=1: consumeWelcome() reports it once so the
+  // app can ask for a username right after sign-up.
   function consumeAuthTokenFromUrl() {
     try {
       var u = new global.URL(global.location.href);
       var token = u.searchParams.get("auth_token") || u.searchParams.get("session_token");
       if (!token) return null;
+      if (u.searchParams.get("welcome")) pendingWelcome = true;
       setSession(token);
       u.searchParams.delete("auth_token");
       u.searchParams.delete("session_token");
+      u.searchParams.delete("welcome");
       if (global.history && global.history.replaceState) {
         global.history.replaceState(null, "", u.pathname + u.search + u.hash);
       }
       return token;
     } catch (e) { return null; }
+  }
+
+  function consumeWelcome() {
+    var welcome = pendingWelcome;
+    pendingWelcome = false;
+    return welcome;
   }
 
   function request(path, opts) {
@@ -168,6 +179,13 @@
     });
   }
 
+  function updateName(name) {
+    return request("/me", { method: "PATCH", body: { display_name: name } }).then(function (user) {
+      if (user && user.display_name) setCachedName(user.display_name);
+      return user;
+    });
+  }
+
   function getTodayTrack(day) {
     var path = day ? "/tracks?day=" + encodeURIComponent(day) : "/tracks/today";
     return request(path, { auth: false, timeout: 3000 });
@@ -199,8 +217,9 @@
     getSession: getSession, setSession: setSession, clearSession: clearSession,
     getCachedName: getCachedName, setCachedName: setCachedName,
     consumeAuthTokenFromUrl: consumeAuthTokenFromUrl,
+    consumeWelcome: consumeWelcome,
     authProviders: AUTH_PROVIDERS.slice(),
-    login: login, logout: logout, me: me,
+    login: login, logout: logout, me: me, updateName: updateName,
     getTodayTrack: getTodayTrack, startRun: startRun, uploadRun: uploadRun,
     getLeaderboard: getLeaderboard,
     ApiError: ApiError

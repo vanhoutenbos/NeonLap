@@ -20,7 +20,7 @@
 | Run length | ✅ 15–60 s; sprint ~20 s, technical ~35 s, brutal ~50 s · mockup timer 0:47.32 fits brutal |
 | Progress bar | ✅ Shows position + distance to finish + ghost positions at that race-point (not live) |
 | Delta reference | ✅ Only vs player's own best ghost (personal best) · green = improving, red = slower |
-| Names | ✅ Randomly generated for now; editable usernames later |
+| Names | ✅ Randomly generated at sign-up (provider name never shown); editable in Settings |
 | Login | ✅ Needed to save a time; OAuth (Google, Discord…) under consideration |
 | Onboarding | ✅ Straight into a run, no sign-up wall |
 | Offline | ✅ Practice only, no saving, clearly communicated |
@@ -365,7 +365,7 @@ RevenueCat (or similar) between the stores and your database, with webhooks into
 - [ ] Ads after every 3rd run (skipped on a personal best or share) → updated: variable after ~7-8 laps for 20s, random range
 - [ ] Cosmetics shop and weekly free ad-drops; cosmetics catalog with rarity tiers
 - [ ] RevenueCat, entitlements, restore purchases, Ghost+ (later)
-- [ ] Editable usernames with filter and rename limits
+- [ ] Username moderation and rename limits (editable usernames already shipped)
 - [ ] Discord and other OAuth sign-in (opt-in name import)
 - [ ] Accessibility options (after the pilot)
 - [ ] Low-end device and battery testing

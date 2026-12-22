@@ -15,13 +15,13 @@ import {
   createRunToken,
   createSession,
   deleteSession,
-  generateName,
   getBestSectors,
   getLeaderboard,
   getRunToken,
   getSession,
   randomId,
   storeRun,
+  updateDisplayName,
   upsertUser,
 } from "./db";
 import { rateLimitRunStart, rateLimitRunUpload } from "./ratelimit";
@@ -47,11 +47,15 @@ function loginResponse(
   sessionToken: string,
   userBody: { id: string; display_name: string; region: string | null; created_at: string },
   returnTo: string | null,
-  corsHeaders: Record<string, string>
+  corsHeaders: Record<string, string>,
+  welcome = false
 ): Response {
   if (returnTo) {
     const target = new URL(returnTo);
     target.searchParams.set("auth_token", sessionToken);
+    // New accounts are sent back with a flag so the web app can ask for a
+    // username right after sign-up (the provider name is never used).
+    if (welcome) target.searchParams.set("welcome", "1");
     return new Response(null, {
       status: 302,
       headers: {
@@ -64,15 +68,16 @@ function loginResponse(
   }
 
   // Dev / direct-callback compatibility: keep the JSON response.
-  return jsonLogin(sessionToken, userBody, corsHeaders);
+  return jsonLogin(sessionToken, userBody, corsHeaders, welcome);
 }
 
 function jsonLogin(
   sessionToken: string,
   userBody: { id: string; display_name: string; region: string | null; created_at: string },
-  corsHeaders: Record<string, string>
+  corsHeaders: Record<string, string>,
+  welcome = false
 ): Response {
-  return new Response(JSON.stringify({ user: userBody, session_token: sessionToken }), {
+  return new Response(JSON.stringify({ user: userBody, session_token: sessionToken, ...(welcome ? { welcome: true } : {}) }), {
     status: 200,
     headers: {
       "Content-Type": "application/json",
@@ -100,6 +105,19 @@ function inputSpanMs(inputs: unknown): number {
   return times.length ? Math.max(...times) - Math.min(...times) : 0;
 }
 
+/**
+ * Normalise a player-chosen username: 3-20 characters, letters/numbers plus
+ * spaces and `_ - . '`, starting with a letter or number. Returns null when the
+ * value is not acceptable.
+ */
+function normalizeDisplayName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.normalize("NFKC").replace(/\s+/g, " ").trim();
+  if (name.length < 3 || name.length > 20) return null;
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u.test(name)) return null;
+  return name;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -115,7 +133,7 @@ export default {
           Vary: "Origin",
         }
       : { "Access-Control-Allow-Origin": "*" };
-    corsHeaders["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    corsHeaders["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS";
     corsHeaders["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
     corsHeaders["Access-Control-Max-Age"] = "86400";
 
@@ -173,7 +191,7 @@ export default {
         const info = await exchangeGoogleCode(env, code, redirectUri);
         if (!info) return json({ error: "Failed to exchange token" }, 401);
 
-        const user = await upsertUser(env, "google", info.sub, info.name || generateName(), null);
+        const { user, created } = await upsertUser(env, "google", info.sub, null);
         const sessionToken = await createSession(env, user.id);
         const userBody = {
           id: user.id,
@@ -182,7 +200,7 @@ export default {
           created_at: user.created_at,
         };
 
-        return loginResponse(sessionToken, userBody, returnTo, corsHeaders);
+        return loginResponse(sessionToken, userBody, returnTo, corsHeaders, created);
       }
 
       if (path === "/auth/discord" && method === "POST") {
@@ -211,7 +229,7 @@ export default {
         const info = await exchangeDiscordCode(env, code, redirectUri);
         if (!info) return json({ error: "Failed to exchange token" }, 401);
 
-        const user = await upsertUser(env, "discord", info.sub, info.name || generateName(), null);
+        const { user, created } = await upsertUser(env, "discord", info.sub, null);
         const sessionToken = await createSession(env, user.id);
         const userBody = {
           id: user.id,
@@ -220,7 +238,7 @@ export default {
           created_at: user.created_at,
         };
 
-        return loginResponse(sessionToken, userBody, returnTo, corsHeaders);
+        return loginResponse(sessionToken, userBody, returnTo, corsHeaders, created);
       }
 
       if (path === "/me" && method === "GET") {
@@ -231,6 +249,26 @@ export default {
         return json({
           id: user.id,
           display_name: user.display_name,
+          name_changed_at: user.name_changed_at,
+          region: user.region,
+          created_at: user.created_at,
+        }, 200, { "Cache-Control": "no-store" });
+      }
+
+      if (path === "/me" && method === "PATCH") {
+        const auth = await requireUser();
+        if (auth instanceof Response) return auth;
+        const body = await readJsonObject(request);
+        const name = normalizeDisplayName(body.display_name);
+        if (!name) {
+          return json({ error: "Username must be 3-20 characters: letters, numbers, spaces, _ - . '" }, 400);
+        }
+        const user = await updateDisplayName(env, auth.userId, name);
+        if (!user) return json({ error: "User not found" }, 404);
+        return json({
+          id: user.id,
+          display_name: user.display_name,
+          name_changed_at: user.name_changed_at,
           region: user.region,
           created_at: user.created_at,
         }, 200, { "Cache-Control": "no-store" });

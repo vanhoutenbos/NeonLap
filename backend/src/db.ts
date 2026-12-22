@@ -40,19 +40,34 @@ export async function getUserByAuth(env: Env, provider: string, subjectId: strin
   return row ? mapUser(row) : null;
 }
 
-export async function upsertUser(env: Env, provider: string, subjectId: string, displayName: string, region: string | null): Promise<User> {
+/**
+ * Find the user for an OAuth identity, creating one when needed.
+ * New accounts always get a generated name (never the provider name), and an
+ * existing row is never overwritten: the display name belongs to the player.
+ */
+export async function upsertUser(env: Env, provider: string, subjectId: string, region: string | null): Promise<{ user: User; created: boolean }> {
   const existing = await getUserByAuth(env, provider, subjectId);
-  if (existing) return existing;
+  if (existing) return { user: existing, created: false };
 
   const row = await env.DB.prepare(
     `INSERT INTO users (id, auth_provider, auth_subject_id, display_name, region)
      VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(auth_provider, auth_subject_id) DO UPDATE SET display_name = excluded.display_name, region = excluded.region
+     ON CONFLICT(auth_provider, auth_subject_id) DO NOTHING
      RETURNING *`
-  ).bind(randomId(20), provider, subjectId, displayName || generateName(), region).first() as any;
+  ).bind(randomId(20), provider, subjectId, generateName(), region).first() as any;
 
-  if (!row) throw new Error("Failed to upsert user");
-  return mapUser(row);
+  if (row) return { user: mapUser(row), created: true };
+  const raced = await getUserByAuth(env, provider, subjectId);
+  if (!raced) throw new Error("Failed to upsert user");
+  return { user: raced, created: false };
+}
+
+/** Rename a player. The user id stays stable; only the public display name changes. */
+export async function updateDisplayName(env: Env, userId: string, displayName: string): Promise<User | null> {
+  const row = await env.DB.prepare(
+    `UPDATE users SET display_name = ?, name_changed_at = ? WHERE id = ? RETURNING *`
+  ).bind(displayName, nowIso(), userId).first() as any;
+  return row ? mapUser(row) : null;
 }
 
 export async function getSession(env: Env, token: string): Promise<Session | null> {

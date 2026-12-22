@@ -51,7 +51,15 @@
     coinBalance: document.getElementById("coinBalance"),
     storeCoins: document.getElementById("storeCoins"),
     carGrid: document.getElementById("carGrid"),
-    testList: document.getElementById("testList")
+    testList: document.getElementById("testList"),
+    usernameInput: document.getElementById("usernameInput"),
+    usernameSaveBtn: document.getElementById("usernameSaveBtn"),
+    usernameStatus: document.getElementById("usernameStatus"),
+    usernamePrompt: document.getElementById("usernamePrompt"),
+    usernamePromptInput: document.getElementById("usernamePromptInput"),
+    usernamePromptSaveBtn: document.getElementById("usernamePromptSaveBtn"),
+    usernamePromptSkipBtn: document.getElementById("usernamePromptSkipBtn"),
+    usernamePromptStatus: document.getElementById("usernamePromptStatus")
   };
 
   var I18n = window.NeonI18n || null;
@@ -889,6 +897,7 @@
     if (signedIn) hideLoginPrompt();
     if (el.signOutBtn) el.signOutBtn.style.display = signedIn ? "" : "none";
     renderProfile();
+    syncUsernameUi();
     renderLeaderboardAvailability();
   }
   function renderProfile() {
@@ -926,6 +935,7 @@
     return Api.me().then(function (user) {
       sessionUser = user || null; offlineProfile = false; renderAccount();
       dispatch("neonlap:session-changed");
+      maybeShowUsernamePrompt();
     }).catch(function (err) {
       if (err && err.status === 401) {
         sessionUser = null; offlineProfile = false; Api.clearSession();
@@ -937,6 +947,98 @@
       dispatch("neonlap:session-changed");
     });
   }
+
+  // ---------- username: picked by the player, never the provider name ----------
+  function sessionName() {
+    return sessionUser ? (sessionUser.display_name || sessionUser.name || "") : "";
+  }
+  function setUsernameStatus(node, text, isError) {
+    if (!node) return;
+    node.textContent = text || "";
+    node.style.color = isError ? "#ff8fa3" : "";
+  }
+  function syncUsernameUi() {
+    var signedIn = isSignedIn();
+    if (el.usernameInput) {
+      el.usernameInput.value = signedIn ? sessionName() : "";
+      el.usernameInput.disabled = !signedIn;
+      el.usernameInput.placeholder = signedIn ? "" : t("usernameSignInFirst");
+    }
+    if (el.usernameSaveBtn) el.usernameSaveBtn.disabled = !signedIn;
+  }
+  function applyUpdatedUser(user) {
+    if (user && user.display_name) {
+      sessionUser = user;
+      if (Api && Api.setCachedName) Api.setCachedName(user.display_name);
+    }
+    renderAccount();
+    syncUsernameUi();
+    dispatch("neonlap:session-changed");
+  }
+  function saveUsername(rawName, statusEl, onDone) {
+    if (!Api || typeof Api.updateName !== "function") {
+      setUsernameStatus(statusEl, t("usernameError"), true);
+      return;
+    }
+    setUsernameStatus(statusEl, t("usernameSaving"));
+    Api.updateName(String(rawName || "").trim()).then(function (user) {
+      applyUpdatedUser(user);
+      setUsernameStatus(statusEl, t("usernameSaved"));
+      if (onDone) onDone(true);
+    }).catch(function (err) {
+      if (err && err.status === 401) {
+        sessionUser = null; offlineProfile = false; renderAccount();
+      }
+      setUsernameStatus(statusEl, err && err.status === 400 ? t("usernameInvalid") : t("usernameError"), true);
+      if (onDone) onDone(false);
+    });
+  }
+  function openUsernamePrompt() {
+    if (!el.usernamePrompt || !isSignedIn()) return;
+    el.usernamePrompt.hidden = false;
+    el.usernamePrompt.classList.remove("hidden");
+    if (el.usernamePromptInput) {
+      el.usernamePromptInput.value = sessionName();
+      setTimeout(function () {
+        try { el.usernamePromptInput.focus(); el.usernamePromptInput.select(); } catch (e) {}
+      }, 30);
+    }
+    setUsernameStatus(el.usernamePromptStatus, "");
+  }
+  function closeUsernamePrompt() {
+    if (!el.usernamePrompt) return;
+    el.usernamePrompt.classList.add("hidden");
+    el.usernamePrompt.hidden = true;
+  }
+  // The Worker adds ?welcome=1 only when the account was just created.
+  function maybeShowUsernamePrompt() {
+    if (!Api || typeof Api.consumeWelcome !== "function" || !Api.consumeWelcome()) return;
+    if (!isSignedIn()) return;
+    openUsernamePrompt();
+  }
+  if (el.usernameSaveBtn) el.usernameSaveBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    saveUsername(el.usernameInput ? el.usernameInput.value : "", el.usernameStatus);
+  });
+  if (el.usernamePromptSaveBtn) el.usernamePromptSaveBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    saveUsername(el.usernamePromptInput ? el.usernamePromptInput.value : "", el.usernamePromptStatus, function (ok) {
+      if (ok) closeUsernamePrompt();
+    });
+  });
+  if (el.usernamePromptSkipBtn) el.usernamePromptSkipBtn.addEventListener("click", function (ev) {
+    ev.currentTarget.blur();
+    closeUsernamePrompt();
+  });
+  [el.usernamePromptInput, el.usernameInput].forEach(function (inp) {
+    if (!inp) return;
+    inp.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      var btn = inp === el.usernamePromptInput ? el.usernamePromptSaveBtn : el.usernameSaveBtn;
+      if (btn && !btn.disabled) btn.click();
+    });
+  });
   // Een gast-run kan pas na de OAuth-redirect worden ingestuurd. Bewaar hem
   // kort in sessionStorage; consumePendingRun() pikt hem na de terugkeer op.
   var PENDING_KEY = "neonlap_pending_run";
@@ -1216,6 +1318,7 @@
     if (r === "/play/garage") { try { renderStore(); } catch (e) {} }
     else if (designerOpen) { closeDesigner(); }
     if (r === "/play/profile") { renderAccount(); }
+    if (r === "/play/settings") { syncUsernameUi(); }
     if (r === "/play/practice") {
       setTimeout(function () { try { buildTestList(); } catch (e) {} }, 0);
     } else if (testOpen) {

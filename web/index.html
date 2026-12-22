@@ -9,8 +9,8 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=62">
-<link rel="stylesheet" href="/leaderboard.css?v=62">
+<link rel="stylesheet" href="/style.css?v=63">
+<link rel="stylesheet" href="/leaderboard.css?v=63">
 <!-- AdSense tag (also delivers the Google Privacy & Messaging consent message) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3059216769615228" crossorigin="anonymous"></script>
 </head>
@@ -350,6 +350,19 @@
       </div>
 
       <section class="card">
+        <div class="card-title" data-i18n="usernameTitle">Username</div>
+        <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <span data-i18n="usernameLabel">Display name</span>
+          <input id="usernameInput" class="designinput" maxlength="20" type="text" autocomplete="nickname" data-i18n-aria="usernameLabel" aria-label="Display name">
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button id="usernameSaveBtn" type="button" class="btn primary small" data-i18n="usernameSave">Save username</button>
+        </div>
+        <p id="usernameStatus" class="sub" role="status" aria-live="polite"></p>
+        <p class="fineprint" data-i18n="usernameNote">This is the name other drivers see on the leaderboard.</p>
+      </section>
+
+      <section class="card">
         <label class="setting-row">
           <span data-i18n="language">Language</span>
           <select id="langSelect" class="select" data-i18n-aria="language" aria-label="Language"></select>
@@ -565,6 +578,21 @@
   </div>
 </div>
 
+<!-- Ask for a username right after sign-up (the provider name is never shown) -->
+<div id="usernamePrompt" class="overlay modal-overlay login-prompt hidden" role="dialog" aria-modal="true" aria-labelledby="usernamePromptTitle" hidden>
+  <div class="panel login-prompt-panel">
+    <p class="kicker cyan" data-i18n="usernamePromptKicker">WELCOME, DRIVER</p>
+    <h2 id="usernamePromptTitle" class="panel-title" data-i18n="usernamePromptTitle">Pick your username</h2>
+    <p class="sub" data-i18n="usernamePromptBody">This is the name other drivers will see on the leaderboard. You can change it anytime in settings.</p>
+    <input id="usernamePromptInput" class="designinput" maxlength="20" type="text" autocomplete="nickname" data-i18n-aria="usernameLabel" aria-label="Display name">
+    <div class="btn-row">
+      <button id="usernamePromptSaveBtn" type="button" class="btn primary" data-i18n="usernamePromptSave">Save username</button>
+      <button id="usernamePromptSkipBtn" type="button" class="btn ghost" data-i18n="usernamePromptSkip">Keep generated name</button>
+    </div>
+    <p id="usernamePromptStatus" class="sub" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/sim.js"></script>
@@ -580,7 +608,7 @@
 <script src="/consent.js"></script>
 <script src="/ads.js"></script>
 <script src="/ads-gate.js"></script>
-<script src="/game.js?v=62"></script>
-<script src="/app.js?v=62"></script>
+<script src="/game.js?v=63"></script>
+<script src="/app.js?v=63"></script>
 </body>
 </html>
